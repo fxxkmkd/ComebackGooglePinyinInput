@@ -49,6 +49,14 @@ def require_float(node: ET.Element, name: str, expected: float, message: str) ->
     require(math.isclose(actual, expected, rel_tol=0.0, abs_tol=1e-6), message)
 
 
+def normalize_label(value: str | None) -> str | None:
+    if value is None:
+        return None
+    # Apktool escapes a literal # when it decodes binary resources and may
+    # normalize the full-width yen sign to the visually equivalent yen sign.
+    return value.replace(r"\#", "#").replace("¥", "￥")
+
+
 def verify(decoded: Path) -> None:
     layout = xml(decoded / "res/layout/keyboard_9key_input_area.xml")
     require(layout.tag == "GridLayout", "Keyboard body must use an aligned grid")
@@ -108,7 +116,8 @@ def verify(decoded: Path) -> None:
         require(node is not None, f"Missing key definition: {key_id}")
         label_node = node.find("label")
         action_node = node.find("action")
-        require(label_node is not None and label_node.get("value") == label, f"Wrong key label: {key_id}")
+        actual_label = label_node.get("value") if label_node is not None else None
+        require(normalize_label(actual_label) == normalize_label(label), f"Wrong key label: {key_id}")
         require(action_node is not None and action_node.get("keycode") == keycode, f"Wrong key action: {key_id}")
         require(action_node.get("data") == data, f"Wrong key target: {key_id}")
 

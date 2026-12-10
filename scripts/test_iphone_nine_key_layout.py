@@ -124,6 +124,14 @@ def main() -> int:
         patch_iphone_nine_key_layout(decoded)
         verify(decoded)
 
+        # Apktool escapes # and can normalize ￥ to ¥ in a decode/rebuild
+        # round-trip. The final-APK verifier must accept that equivalent form.
+        function_keys = decoded / "res/xml/softkeys_function.xml"
+        decoded_keys = function_keys.read_text(encoding="utf-8")
+        decoded_keys = decoded_keys.replace('value="#@￥"', 'value="\\#@¥"')
+        function_keys.write_text(decoded_keys, encoding="utf-8", newline="\n")
+        verify(decoded)
+
     print("iPhone 9-key patch fixture passed")
     return 0
 
