@@ -27,7 +27,7 @@ min SDK:        23（Android 6.0）
 target SDK:     37
 ```
 
-本 fork 使用独立包名 `com.fxxkmkd.comebackgooglepinyininput`，可以与上游 `com.google.android.inputmethod.pinyin.compat` 和 Google 官方原版同时安装。升级本 fork 请使用它的 Releases 中由本 fork 自有签名密钥签署的 APK；它不能覆盖旧包名的安装。若设备上还装着旧 fork（包名仍是 `.compat`），先备份数据并卸载旧 fork，再安装上游版和本 fork。
+本 fork 使用独立包名 `com.fxxkmkd.comebackgooglepinyininput`，可以与上游 `com.google.android.inputmethod.pinyin.compat` 和 Google 官方原版同时安装。升级本 fork 时，请使用本 fork Releases 中由自有签名密钥签署的 APK。该 APK 不能覆盖旧包名的安装。若设备上还装着旧 fork（包名仍是 `.compat`），先备份数据并卸载旧 fork，再安装上游版和本 fork。
 
 ## 相比原版的主要更新
 
@@ -143,7 +143,7 @@ target SDK:     37
 
 ## 设置备份与应用升级
 
-本 fork 使用独立包名和自己的签名密钥，与上游的包名、签名迁移链相互独立。旧 fork 的 `.compat` 包不能原位升级为新包名；需要切换时，在旧安装中先导出设置、主题和词库，卸载旧 fork，安装上游版及本 fork，再导入备份。之后升级本 fork 时，始终使用本仓库 Releases 中的 APK。
+本 fork 使用独立包名和自己的签名密钥，与上游的包名、签名迁移链相互独立。旧 fork 的 `.compat` 包不能原位升级为新包名。切换时，请先在旧安装中导出设置、主题和词库，再卸载旧 fork 并安装上游版及本 fork，之后导入备份。升级本 fork 时，始终使用本仓库 Releases 中的 APK。
 
 在「其他 → 设置备份与恢复」导出设置及自定义主题，词库请使用下方的独立备份入口。重装后导入设置，在恢复页重新选择目录并开启需要的自动功能。Rime 自动同步需要先完成一次手动同步。
 
