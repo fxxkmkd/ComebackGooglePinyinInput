@@ -98,9 +98,16 @@ def main() -> int:
             node for node in mode_softkeys.iter("softkey")
             if node.attrib.get("id") == "@id/softkey_iphone_digit_punctuation"
         )
-        require(any(action.attrib.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
-                    for action in punctuation.findall("action")),
+        punctuation_actions = punctuation.findall("action")
+        require(any(action.attrib.get("type") == "PRESS"
+                    and action.attrib.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
+                    for action in punctuation_actions),
                 "the 9-key punctuation softkey must show native punctuation candidates")
+        require(any(action.attrib.get("type") == "LONG_PRESS"
+                    and action.attrib.get("keycode") == "KEYCODE_1"
+                    and action.attrib.get("data") == "1"
+                    for action in punctuation_actions),
+                "long-pressing the 9-key punctuation softkey must commit 1")
         digit_mapping = ET.parse(xml / "keymapping_iphone_9key_digit.xml").getroot()
         abc_target = next(
             node.attrib["key_id"] for node in digit_mapping.iter("mapping")

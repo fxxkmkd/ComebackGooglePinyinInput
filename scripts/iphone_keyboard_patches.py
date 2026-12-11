@@ -337,8 +337,10 @@ def _make_prime_and_mode_softkeys(decoded: Path) -> list[str]:
         _softkey("softkey_iphone_back_abc", "ABC", "SWITCH_KEYBOARD", "prime"),
         _softkey("softkey_iphone_digit_more", "更多", "SWITCH_KEYBOARD", "symbol"),
         '''        <softkey id="@id/softkey_iphone_digit_punctuation" layout="@layout/softkey_label_medium_auto_centered"
-            multi_touch="false" content_description="标点">
+            popup_timing="ON_GESTURE" multi_touch="false" content_description="标点">
             <action type="PRESS" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />
+            <action type="LONG_PRESS" data="1" keycode="KEYCODE_1" intention="COMMIT"
+                popup_label="1" popup_layout="@layout/popup_square_bubble" />
             <label location="@id/label" value="，。?!" />
         </softkey>''',
     ]) + '''
