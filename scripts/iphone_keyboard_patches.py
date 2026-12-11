@@ -246,6 +246,7 @@ def _make_symbol_layout(decoded: Path) -> tuple[list[str], str]:
         <view layout="@layout/keyboard_non_prime_header_empty" scalable="false" type="header" />
         <view layout="@layout/keyboard_iphone_symbol_body" type="body">
             <softkeys href="@xml/softkeys_iphone_symbol_pages" />
+            <softkeys href="@xml/softkeys_iphone_nine_key" />
             <softkeys href="@xml/softkeys_function" />
             <softkeys href="@xml/softkeys_function_ime_action" />
             <softkeys href="@xml/softkeys_function_zh_common" />

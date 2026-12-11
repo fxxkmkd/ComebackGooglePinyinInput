@@ -44,6 +44,15 @@ def main() -> int:
             '</framework>',
             encoding="utf-8",
         )
+        for filename, key_id in (
+            ("softkeys_function.xml", "softkey_del"),
+            ("softkeys_function_ime_action.xml", "softkey_enter"),
+            ("softkeys_function_zh_common.xml", "softkey_space_pinyin"),
+        ):
+            (xml / filename).write_text(
+                f'<framework><softkeys><softkey id="@id/{key_id}" /></softkeys></framework>',
+                encoding="utf-8",
+            )
 
         apply_iphone_keyboard_patches(root)
         resources = root / "res"
@@ -53,6 +62,27 @@ def main() -> int:
         ime = (xml / "ime_zh_cn_pinyin_9key.xml").read_text(encoding="utf-8")
         require("keyboard_iphone_9key_digit" in ime, "Chinese 9-key digit page is not routed")
         require("keyboard_iphone_symbol_zh" in ime, "Chinese 9-key symbol page is not routed")
+        symbol_keyboard = ET.parse(xml / "keyboard_iphone_symbol_zh.xml").getroot()
+        defined_softkeys = set()
+        for declaration in symbol_keyboard.iter("softkeys"):
+            href = declaration.attrib.get("href")
+            if not href:
+                continue
+            softkey_path = xml / f"{href.removeprefix('@xml/')}.xml"
+            require(softkey_path.exists(), f"symbol page softkey resource is missing: {href}")
+            defined_softkeys.update(
+                node.attrib["id"]
+                for node in ET.parse(softkey_path).iter("softkey")
+                if "id" in node.attrib
+            )
+        symbol_mapping = ET.parse(xml / "keymapping_iphone_symbols.xml").getroot()
+        mapped_softkeys = {
+            node.attrib["key_id"]
+            for node in symbol_mapping.iter("mapping")
+        }
+        require(mapped_softkeys <= defined_softkeys,
+                "symbol page references softkeys not declared by its keyboard: "
+                + ", ".join(sorted(mapped_softkeys - defined_softkeys)))
         prime = (xml / "keyboard_zh_cn_pinyin_9key.xml").read_text(encoding="utf-8")
         require("keyboard_iphone_9key_chinese_body" in prime, "prime layout is not replaced")
         require("keymapping_iphone_9key_prime" in prime, "prime mappings are not connected")
@@ -101,9 +131,8 @@ def main() -> int:
         ]
         require(bottom_weights == ["2.0", "4.0", "2.0"],
                 "symbol footer must align pinyin, space and Enter as 1:2:1")
-        mapping = ET.parse(xml / "keymapping_iphone_symbols.xml").getroot()
-        page1 = mapping.find("key_mapping")
-        page2 = mapping.find("key_mapping[@state='SHIFT']")
+        page1 = symbol_mapping.find("key_mapping")
+        page2 = symbol_mapping.find("key_mapping[@state='SHIFT']")
         require(page1 is not None and len(page1.findall("mapping")) == len(SYMBOL_PAGE_ONE),
                 "first symbol page must map all keys")
         require(page2 is not None and len(page2.findall("mapping")) == len(SYMBOL_PAGE_TWO),
