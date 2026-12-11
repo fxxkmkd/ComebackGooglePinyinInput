@@ -86,6 +86,36 @@ def main() -> int:
         prime = (xml / "keyboard_zh_cn_pinyin_9key.xml").read_text(encoding="utf-8")
         require("keyboard_iphone_9key_chinese_body" in prime, "prime layout is not replaced")
         require("keymapping_iphone_9key_prime" in prime, "prime mappings are not connected")
+        prime_mapping = ET.parse(xml / "keymapping_iphone_9key_prime.xml").getroot()
+        punctuation_target = next(
+            node.attrib["key_id"] for node in prime_mapping.iter("mapping")
+            if node.attrib.get("view_id") == "@id/key_pos_digit_2"
+        )
+        require(punctuation_target == "@id/softkey_iphone_digit_punctuation",
+                "the 9-key 1 position must open the punctuation candidates")
+        mode_softkeys = ET.parse(xml / "softkeys_iphone_nine_key.xml").getroot()
+        punctuation = next(
+            node for node in mode_softkeys.iter("softkey")
+            if node.attrib.get("id") == "@id/softkey_iphone_digit_punctuation"
+        )
+        require(any(action.attrib.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
+                    for action in punctuation.findall("action")),
+                "the 9-key punctuation softkey must show native punctuation candidates")
+        digit_mapping = ET.parse(xml / "keymapping_iphone_9key_digit.xml").getroot()
+        abc_target = next(
+            node.attrib["key_id"] for node in digit_mapping.iter("mapping")
+            if node.attrib.get("view_id") == "@id/key_pos_digit_symbol_2"
+        )
+        require(abc_target == "@id/softkey_iphone_back_abc",
+                "the digit-page ABC key must return to the letter keyboard")
+        abc = next(
+            node for node in mode_softkeys.iter("softkey")
+            if node.attrib.get("id") == "@id/softkey_iphone_back_abc"
+        )
+        require(any(action.attrib.get("keycode") == "SWITCH_KEYBOARD"
+                    and action.attrib.get("data") == "prime"
+                    for action in abc.findall("action")),
+                "the digit-page ABC key must switch back to the prime keyboard")
 
         layouts = {
             "prime": resources / "layout/keyboard_iphone_9key_input_area.xml",
@@ -115,6 +145,9 @@ def main() -> int:
                 == "fill_parent", "vertical Enter key must fill the right column")
 
         symbol_root = ET.parse(layouts["symbols"]).getroot()
+        require(symbol_root.attrib.get("{http://schemas.android.com/apk/res/android}weightSum")
+                == f"{len(SYMBOL_ROW_SIZES) + 1}.0",
+                "symbol grid weightSum must match its three key rows plus footer")
         symbol_positions = [node.attrib["{http://schemas.android.com/apk/res/android}id"]
                             for node in symbol_root.iter()
                             if "{http://schemas.android.com/apk/res/android}id" in node.attrib]

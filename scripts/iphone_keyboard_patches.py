@@ -186,7 +186,7 @@ def _make_digit_layout(decoded: Path) -> None:
         <mapping view_id="@id/key_pos_back_to_prime" key_id="@id/softkey_iphone_back_pinyin" />
         <mapping view_id="@id/key_pos_digit_0" key_id="@id/softkey_digit_0" />
         <mapping view_id="@id/key_pos_digit_symbol_1" key_id="@id/softkey_iphone_symbols" />
-        <mapping view_id="@id/key_pos_digit_symbol_2" key_id="@id/softkey_iphone_switch_en" />
+        <mapping view_id="@id/key_pos_digit_symbol_2" key_id="@id/softkey_iphone_back_abc" />
         <mapping view_id="@id/key_pos_digit_right_symbol_1" key_id="@id/softkey_iphone_digit_more" />
         <mapping view_id="@id/key_pos_del" key_id="@id/softkey_del" />
         <mapping view_id="@id/key_pos_ime_action" key_id="@id/softkey_enter" />
@@ -229,7 +229,7 @@ def _make_symbol_layout(decoded: Path) -> tuple[list[str], str]:
           android:layout_height="fill_parent" android:layout_weight="2.0" style="@style/SoftKey.Bottom.ImeAction" />
     </LinearLayout>'''
     layout = '''<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:orientation="vertical" style="@style/BodyInner"
+<LinearLayout android:orientation="vertical" android:weightSum="4.0" style="@style/BodyInner"
   xmlns:android="http://schemas.android.com/apk/res/android">
 ''' + "\n".join(rows) + "\n" + bottom + "\n</LinearLayout>\n"
     _write_new(decoded, "res/layout/keyboard_iphone_symbol_grid.xml", layout)
@@ -322,7 +322,7 @@ def _make_prime_and_mode_softkeys(decoded: Path) -> list[str]:
     names = ["key_pos_iphone_en_switch"]
     names.extend([
         "softkey_iphone_nine_digits", "softkey_iphone_symbols", "softkey_iphone_switch_en",
-        "softkey_iphone_back_pinyin", "softkey_iphone_digit_more",
+        "softkey_iphone_back_pinyin", "softkey_iphone_back_abc", "softkey_iphone_digit_more",
         "softkey_iphone_digit_punctuation", "softkey_iphone_symbol_page_two",
         "softkey_iphone_symbol_page_one",
     ])
@@ -334,6 +334,7 @@ def _make_prime_and_mode_softkeys(decoded: Path) -> list[str]:
         _softkey("softkey_iphone_symbols", "#@$", "SWITCH_KEYBOARD", "symbol"),
         _softkey("softkey_iphone_switch_en", "ABC", "SWITCH_TO_NEXT_LANGUAGE"),
         _softkey("softkey_iphone_back_pinyin", "拼音", "SWITCH_KEYBOARD", "prime"),
+        _softkey("softkey_iphone_back_abc", "ABC", "SWITCH_KEYBOARD", "prime"),
         _softkey("softkey_iphone_digit_more", "更多", "SWITCH_KEYBOARD", "symbol"),
         '''        <softkey id="@id/softkey_iphone_digit_punctuation" layout="@layout/softkey_label_medium_auto_centered"
             multi_touch="false" content_description="标点">
@@ -380,7 +381,7 @@ def apply_iphone_keyboard_patches(decoded: Path) -> None:
 <framework>
     <key_mapping>
         <mapping view_id="@id/key_pos_digit_1" key_id="@id/softkey_iphone_nine_digits" />
-        <mapping view_id="@id/key_pos_digit_2" key_id="@id/softkey_bottom_sentence_zh_popup_punctuation" />
+        <mapping view_id="@id/key_pos_digit_2" key_id="@id/softkey_iphone_digit_punctuation" />
         <mapping view_id="@id/key_pos_digit_3" key_id="@id/softkey_9key_abc" />
         <mapping view_id="@id/key_pos_digit_4" key_id="@id/softkey_9key_def" />
         <mapping view_id="@id/key_pos_digit_6" key_id="@id/softkey_iphone_symbols" />
