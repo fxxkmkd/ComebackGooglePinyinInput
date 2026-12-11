@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.14] - 2026-12-12
+
+### Added
+
+- 中文九键新增 iPhone 风格布局：五排对齐的主键盘、数字页和两页符号键盘，保留原有输入法处理逻辑
+- 本 fork 使用独立包名 `com.fxxkmkd.comebackgooglepinyininput`，可与上游版本同时安装
+
 ## [2.1.13] - 2026-12-11
 
 ### Fixed
