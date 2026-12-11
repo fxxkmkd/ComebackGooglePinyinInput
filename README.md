@@ -12,22 +12,22 @@
 
 ## 下载
 
-正式 APK 请从 [GitHub Releases](https://github.com/huaxianyan/ComebackGooglePinyinInput/releases) 下载。
+正式 APK 请从 [GitHub Releases](https://github.com/fxxkmkd/ComebackGooglePinyinInput/releases) 下载。
 
 本 README 描述开发中的能力。正式发行以 Releases 为准，当前验证范围与待办见 [交接记录](docs/handoff/)。
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.google.android.inputmethod.pinyin.compat%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fhuaxianyan%2FComebackGooglePinyinInput%22%2C%22author%22%3A%22huaxianyan%22%2C%22name%22%3A%22Comeback%20Google%20Pinyin%20Input%22%7D"><img src="images/obtainium-badge.png" alt="Get it on Obtainium" height="48"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.fxxkmkd.comebackgooglepinyininput%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ffxxkmkd%2FComebackGooglePinyinInput%22%2C%22author%22%3A%22fxxkmkd%22%2C%22name%22%3A%22Comeback%20Google%20Pinyin%20Input%22%7D"><img src="images/obtainium-badge.png" alt="Get it on Obtainium" height="48"></a>
 
 装了 [Obtainium](https://github.com/ImranR98/Obtainium) 的话，点上面的按钮即可把本项目加入更新列表，之后新版本会自动检查。
 
 ```text
-Application ID: com.google.android.inputmethod.pinyin.compat
+Application ID: com.fxxkmkd.comebackgooglepinyininput
 Architecture:   arm64-v8a
 min SDK:        23（Android 6.0）
 target SDK:     37
 ```
 
-兼容版使用独立包名和项目签名，可以与 Google 官方原版同时安装，但不能覆盖由 Google 官方证书签名的应用。升级本项目时请使用 Releases 中的 APK，并遵循对应版本的签名迁移说明。
+本 fork 使用独立包名 `com.fxxkmkd.comebackgooglepinyininput`，可以与上游 `com.google.android.inputmethod.pinyin.compat` 和 Google 官方原版同时安装。升级本 fork 请使用它的 Releases 中由本 fork 自有签名密钥签署的 APK；它不能覆盖旧包名的安装。若设备上还装着旧 fork（包名仍是 `.compat`），先备份数据并卸载旧 fork，再安装上游版和本 fork。
 
 ## 相比原版的主要更新
 
@@ -141,11 +141,9 @@ target SDK:     37
 - 16 KiB 属于模拟器验证，不是原生 AArch64 16 KiB 真机验收，完整边界见 [原生兼容记录](docs/research/native-16kb-compatibility.md)。
 - Android 17/API 37 已完成适配与真机验证，适配结论与未覆盖项见 [Android 17 / API 37 适配调查](docs/research/android-17-api-37-investigation.md)。
 
-## 设置备份与签名迁移
+## 设置备份与应用升级
 
-Android 13 及以上的旧版用户，请先安装签名迁移版 `v2.1.7`，再升级后续纯新签名版本。迁移版在这些系统上转为新签名，旧签名 APK 不能直接覆盖回来。
-
-Android 6.0～12L 可以保留数据覆盖安装迁移版，该版本在这些系统上仍使用旧签名。升级后续纯新签名版本前，请导出设置与主题，再单独备份词库，然后卸载重装。
+本 fork 使用独立包名和自己的签名密钥，与上游的包名、签名迁移链相互独立。旧 fork 的 `.compat` 包不能原位升级为新包名；需要切换时，在旧安装中先导出设置、主题和词库，卸载旧 fork，安装上游版及本 fork，再导入备份。之后升级本 fork 时，始终使用本仓库 Releases 中的 APK。
 
 在「其他 → 设置备份与恢复」导出设置及自定义主题，词库请使用下方的独立备份入口。重装后导入设置，在恢复页重新选择目录并开启需要的自动功能。Rime 自动同步需要先完成一次手动同步。
 

@@ -6,10 +6,10 @@
 
 ## 仓库定位
 
-- 仓库：`https://github.com/huaxianyan/ComebackGooglePinyinInput`。
-- 正式包名：`com.google.android.inputmethod.pinyin.compat`。
+- 仓库：`https://github.com/fxxkmkd/ComebackGooglePinyinInput`。
+- 正式包名：`com.fxxkmkd.comebackgooglepinyininput`，与上游 `com.google.android.inputmethod.pinyin.compat` 并存。
 - 版本与 SDK 参数以 `version.properties` 为准，正式发布与预发布状态分开看标签和最新日期记录。后续开发从最新 `master` 创建分支，不能把旧实验基线当作当前基线。
-- 正式签名身份必须保持不变。私钥、口令和其他签名材料只保存在仓库外或 GitHub Actions Secrets 中。
+- 本 fork 使用自有签名密钥，不复用上游证书或 lineage。私钥、口令和其他签名材料只保存在仓库外或 GitHub Actions Secrets 中。
 - 默认不修改原生输入、候选、学习权重、词典格式、手写、主题、分页和触摸语义，以修复已定位缺陷为默认立场。
 
 ## 助手私有目录与交接
@@ -105,7 +105,7 @@
 
 ## 开发与测试包名
 
-- **开发与真机测试一律使用非正式包名**，验收后卸载测试包。绝不把调试产物装成正式 ID `com.google.android.inputmethod.pinyin.compat`。
+- **开发与真机测试一律使用非正式包名**，验收后卸载测试包。绝不把调试产物装成正式 ID `com.fxxkmkd.comebackgooglepinyininput`。
 - 测试包按当轮任务选择隔离 ID，版本和签名从当轮产物核对，不沿用历史测试包快照。审计签名位置见本地 `AGENTS.md`。
 - 构建入口是 `scripts/build.ps1`，传 `-ApplicationId <隔离包名>`；需 `run-as` / JDWP 时加 `-Debuggable`，`apply_patches.py` 会拒绝让正式 ID 变 debuggable。
 - **本地构建版本号会漂**：`build.ps1` 不读 `version.properties`，`apply_patches.py` 默认版本与之一致性靠人传参。正式发布的版本一致性由 GitHub Actions（`build-release.yml` 校验 tag 与 `version.properties` 相符）保证，本地构建只适合做测试包。

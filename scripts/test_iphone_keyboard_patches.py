@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Structural checks for the Chinese 9-key iPhone layout generator."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+from iphone_keyboard_patches import (
+    SYMBOL_PAGE_ONE,
+    SYMBOL_PAGE_TWO,
+    SYMBOL_ROW_SIZES,
+    apply_iphone_keyboard_patches,
+)
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise AssertionError(message)
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory(prefix="iphone-nine-key-") as directory:
+        root = Path(directory)
+        xml = root / "res/xml"
+        values = root / "res/values"
+        xml.mkdir(parents=True)
+        values.mkdir(parents=True)
+        (xml / "keyboard_zh_cn_pinyin_9key.xml").write_text(
+            '<framework>\n'
+            '        <view layout="@layout/keyboard_9key_chinese_body" type="body">\n'
+            '            <softkeys href="@xml/softkeys_function_zh" />\n'
+            '            <include href="@xml/keymapping_body_zh_cn_pinyin_9key" />\n'
+            '        </view>\n'
+            '</framework>',
+            encoding="utf-8",
+        )
+        (xml / "ime_zh_cn_pinyin_9key.xml").write_text(
+            '<framework>\n'
+            '<keyboard type="digit" def="@xml/keyboard_non_prime_digit" />\n'
+            '<keyboard type="symbol" def="@xml/keyboard_non_prime_symbol_zh" />\n'
+            '</framework>',
+            encoding="utf-8",
+        )
+
+        apply_iphone_keyboard_patches(root)
+        resources = root / "res"
+        for path in resources.rglob("*.xml"):
+            ET.parse(path)
+
+        ime = (xml / "ime_zh_cn_pinyin_9key.xml").read_text(encoding="utf-8")
+        require("keyboard_iphone_9key_digit" in ime, "Chinese 9-key digit page is not routed")
+        require("keyboard_iphone_symbol_zh" in ime, "Chinese 9-key symbol page is not routed")
+        prime = (xml / "keyboard_zh_cn_pinyin_9key.xml").read_text(encoding="utf-8")
+        require("keyboard_iphone_9key_chinese_body" in prime, "prime layout is not replaced")
+        require("keymapping_iphone_9key_prime" in prime, "prime mappings are not connected")
+
+        layouts = {
+            "prime": resources / "layout/keyboard_iphone_9key_input_area.xml",
+            "digit": resources / "layout/keyboard_iphone_9key_digit_grid.xml",
+            "symbols": resources / "layout/keyboard_iphone_symbol_grid.xml",
+        }
+        prime_ids = [node.attrib["{http://schemas.android.com/apk/res/android}id"]
+                     for node in ET.parse(layouts["prime"]).iter()
+                     if "{http://schemas.android.com/apk/res/android}id" in node.attrib]
+        require(len(prime_ids) == len(set(prime_ids)), "prime layout has duplicate view IDs")
+        require("@id/key_pos_iphone_en_switch" in prime_ids, "ABC switch position is missing")
+        require("@id/key_pos_ime_action" in prime_ids, "enter key position is missing")
+
+        digit_ids = [node.attrib["{http://schemas.android.com/apk/res/android}id"]
+                     for node in ET.parse(layouts["digit"]).iter()
+                     if "{http://schemas.android.com/apk/res/android}id" in node.attrib]
+        require(len(digit_ids) == len(set(digit_ids)), "digit layout has duplicate view IDs")
+        require("@id/key_pos_digit_0" in digit_ids, "zero key is missing")
+        require("@id/key_pos_back_to_prime" in digit_ids, "pinyin return key is missing")
+        digit_root = ET.parse(layouts["digit"]).getroot()
+        enter = next(node for node in digit_root.iter()
+                     if node.attrib.get("{http://schemas.android.com/apk/res/android}id")
+                     == "@id/key_pos_ime_action")
+        require(enter.attrib.get("{http://schemas.android.com/apk/res/android}layout_height")
+                == "0.0dip", "vertical Enter key must span its assigned row weights")
+        require(enter.attrib.get("{http://schemas.android.com/apk/res/android}layout_width")
+                == "fill_parent", "vertical Enter key must fill the right column")
+
+        symbol_root = ET.parse(layouts["symbols"]).getroot()
+        symbol_positions = [node.attrib["{http://schemas.android.com/apk/res/android}id"]
+                            for node in symbol_root.iter()
+                            if "{http://schemas.android.com/apk/res/android}id" in node.attrib]
+        require(sum("key_pos_iphone_symbol_" in position for position in symbol_positions)
+                == sum(SYMBOL_ROW_SIZES), "symbol pages must have 28 positions")
+        symbol_rows = list(symbol_root)[:3]
+        row_sizes = [len(row) for row in symbol_rows]
+        require(row_sizes == list(SYMBOL_ROW_SIZES),
+                "symbol rows must contain 10, 10 and 8 centered keys")
+        bottom_row = list(symbol_root)[3]
+        bottom_weights = [
+            child.attrib.get("{http://schemas.android.com/apk/res/android}layout_weight")
+            for child in bottom_row
+        ]
+        require(bottom_weights == ["2.0", "4.0", "2.0"],
+                "symbol footer must align pinyin, space and Enter as 1:2:1")
+        mapping = ET.parse(xml / "keymapping_iphone_symbols.xml").getroot()
+        page1 = mapping.find("key_mapping")
+        page2 = mapping.find("key_mapping[@state='SHIFT']")
+        require(page1 is not None and len(page1.findall("mapping")) == len(SYMBOL_PAGE_ONE),
+                "first symbol page must map all keys")
+        require(page2 is not None and len(page2.findall("mapping")) == len(SYMBOL_PAGE_TWO),
+                "second symbol page must map all keys")
+        page1_keys = [node.attrib["key_id"] for node in page1.findall("mapping")]
+        page2_keys = [node.attrib["key_id"] for node in page2.findall("mapping")]
+        require(page1_keys[20] == "@id/softkey_iphone_symbol_page_two",
+                "#+= must be the first key of row three on symbol page one")
+        require(page2_keys[20] == "@id/softkey_iphone_symbol_page_one",
+                "123 must be the first key of row three on symbol page two")
+        require(page1_keys[-1] == "@id/softkey_del" and page2_keys[-1] == "@id/softkey_del",
+                "the final key on both symbol pages must be Backspace")
+        print("iPhone 9-key resource structure passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

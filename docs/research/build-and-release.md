@@ -48,7 +48,7 @@ python scripts/build_modern_settings_host.py `
   --original original/google-pinyin-input-4.5.2.193126728-arm64-v8a.apk `
   --work work/local-release-build `
   --output dist/ComebackGooglePinyinInput-arm64-v8a-<version>.apk `
-  --application-id com.google.android.inputmethod.pinyin.compat `
+  --application-id com.fxxkmkd.comebackgooglepinyininput `
   --version-name <version> `
   --version-code <code> `
   --apktool work/tools/apktool.jar `
@@ -159,13 +159,13 @@ zipalign -c -P 16 4
 
 | Variable | 用途 |
 | --- | --- |
-| `ANDROID_SIGNING_KEY_ALIAS` | 正式 key alias |
-| `ANDROID_SIGNING_CERT_SHA256` | 预期正式证书 SHA-256 |
-| `ANDROID_APPLICATION_ID` | 正式 application ID |
+| `ANDROID_SIGNING_KEY_ALIAS` | 本 fork 正式 key alias |
+| `ANDROID_SIGNING_CERT_SHA256` | 本 fork 预期证书 SHA-256 |
+| 固定配置 | 正式 application ID `com.fxxkmkd.comebackgooglepinyininput`，与上游包名不同 |
 
-上表三项 Secrets 和签名 Variables 保持旧签名身份。独立新签名 Secrets 由 `signing/signing-materials.json` 的 `newSecrets` 定义，上传流程见 [签名迁移说明](settings-transfer-signing-migration.md#通过-ci-生成-lineage)。旧凭据不得被新材料覆盖。
+本 fork 的 GitHub Actions 使用上述 `ANDROID_SIGNING_*` Secrets 与 Variables 中配置的自有密钥，不使用上游的签名证书或 lineage。后续所有版本须沿用同一密钥，否则 Android 会拒绝覆盖安装。
 
-当前正式版本在 `version.properties` 声明 `SIGNING_MODE=migration`。正式包的普通分支构建和 Tag 构建都使用两套材料及公开 lineage，SDK 23～32 验证旧证书，33 起验证新证书。隔离审计 ID 保留原有旧签名流程，`build_migration` 仅额外限定正式包和非 Debug，并排除发布。
+本 fork 的 `version.properties` 使用 `SIGNING_MODE=legacy`，表示每个 APK 由本 fork 的同一自有密钥签名，不做上游证书迁移。`build_migration` 只适用于仍声明 `SIGNING_MODE=migration` 的历史迁移构建。
 
 工作流在构建前读取 keystore 的公开证书并核对 SHA-256。配置缺失、密码错误、alias 错误、证书不一致、包名错误、Debug 正式包或版本不匹配都会停止发布。两套私钥只在 CI 临时文件中使用，job 收尾清理。
 
@@ -194,7 +194,7 @@ gh workflow run build-release.yml `
 VERSION_NAME=<x.y.z>
 VERSION_CODE=<monotonic integer>
 TARGET_SDK=37
-SIGNING_MODE=migration
+SIGNING_MODE=legacy
 ```
 
 版本号后缀可用于测试包，例如 `2.1.7-pre` 对应标签 `v2.1.7-pre`。Release 标题就是标签本身，不另设功能描述字段。

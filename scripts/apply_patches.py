@@ -13,6 +13,7 @@ import shutil
 from pathlib import Path
 
 from access_point_patches import apply_floating_access_point
+from iphone_keyboard_patches import apply_iphone_keyboard_patches
 from theme_header_styles import patch_header_styles
 from rewrite_elf_16kb import rewrite_native_libraries
 
@@ -25,7 +26,7 @@ COMPAT_CLASS_PREFIXES = (
     "AccessPointsOrder",
     "FloatingAccessPointHandler",
 )
-FORMAL_APPLICATION_ID = "com.google.android.inputmethod.pinyin.compat"
+FORMAL_APPLICATION_ID = "com.fxxkmkd.comebackgooglepinyininput"
 
 
 _RECYCLE = """    invoke-virtual {v1}, Landroid/content/res/TypedArray;->recycle()V
@@ -426,6 +427,10 @@ def apply(
         if destination.exists() and source.name not in overwritten_layouts:
             raise RuntimeError(f"Refusing to overwrite resource: {destination}")
         shutil.copyfile(source, destination)
+
+    # The alternate iPhone-style key matrix is scoped to the Chinese 9-key IME's
+    # prime, digit and symbol definitions; other layouts continue using stock resources.
+    apply_iphone_keyboard_patches(decoded)
 
     # Add the opt-out for the Simplified/Traditional Chinese Header shortcut
     # directly below the existing voice-input preference. It controls only the

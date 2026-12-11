@@ -4,7 +4,7 @@
 
 ## 原生行为与分支
 
-- 正式包名为 `com.google.android.inputmethod.pinyin.compat`，正式签名身份保持不变。
+- 本 fork 正式包名为 `com.fxxkmkd.comebackgooglepinyininput`，与上游 `com.google.android.inputmethod.pinyin.compat` 并存。
 - 默认保留原生输入、候选、学习权重、词典格式、手写、主题、分页与触摸语义，优先修复已定位缺陷。
 - 新增原生能力须使用独立分支和明确授权。不新增键盘布局或改变既有按键与候选语义，并完成静态门禁及真机验收。
 - 英文 9 键的「复古 9 键」是已接受的能力，沿用既有多击、关闭回退与候选规则。
@@ -72,4 +72,4 @@
 - 属性门禁只对**成品合并态**解码树跑，补丁源码树与复用树都会误报 `the feature must default to enabled`。
 - 偏好 `en_t9_multitap_enabled`（界面名「复古 9 键」）**缺省为 false**，此时软键点出的符号会吃掉第一次退格。正式包 compat 显式写 `true`、隔离测试包没有这个 key，所以同一份代码表现不同。**遇到两个包行为不一致，先逐项比偏好**（`edit_prefs.py PKG live KEY=VAL` 单变量改一项，行为翻转即定案）。
 - 键盘页面会自行漂移，且字母页与符号页的切换键占同一位置，**不要靠截图判断当前页**（误判会把键盘切到反方向）；脚本改成按结果重试。Google 输入法的软键不是 uiautomator 可访问节点。
-- 设备：正式包 `com.google.android.inputmethod.pinyin.compat`，隔离测试包 `...pinyin.pairauto`，屏幕 1080×2410。机器已 root，可直接读写私有目录；锁屏有密码，助手不能自行解锁。
+- 历史设备记录：上游正式包 `com.google.android.inputmethod.pinyin.compat`，隔离测试包 `...pinyin.pairauto`，屏幕 1080×2410。机器已 root，可直接读写私有目录；锁屏有密码，助手不能自行解锁。
