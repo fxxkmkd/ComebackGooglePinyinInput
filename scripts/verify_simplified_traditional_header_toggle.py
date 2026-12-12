@@ -152,12 +152,25 @@ def verify_decoded(decoded: Path) -> None:
         raise RuntimeError(f"unexpected shortcut keyboard scope: {references}")
     for name in CHINESE_KEYBOARDS:
         text = (resources / "xml" / name).read_text(encoding="utf-8")
+        header_layout = (
+            "keyboard_iphone_9key_header_chinese"
+            if name == "keyboard_zh_cn_pinyin_9key.xml"
+            else "keyboard_prime_header_chinese"
+        )
         require_all(text, (
-            'layout="@layout/keyboard_prime_header_chinese"',
+            f'layout="@layout/{header_layout}"',
             '<softkeys href="@xml/softkeys_header_simplified_traditional_toggle" />',
             '<include href="@xml/keymapping_header_simplified_traditional_toggle" />',
             '<softkeys href="@xml/softkeys_function_zh" />',
         ), f"Chinese keyboard {name}")
+        if name == "keyboard_zh_cn_pinyin_9key.xml":
+            custom_header = (
+                resources / "layout/keyboard_iphone_9key_header_chinese.xml"
+            ).read_text(encoding="utf-8")
+            require_all(custom_header, (
+                "HeaderPlatformHostView",
+                "keyboard_prime_header_inner_chinese",
+            ), "iPhone 9-key Header platform host and Chinese controls")
 
     original_voice_mapping = (resources / "xml/keymapping_header_zh_cn_prime.xml").read_text(
         encoding="utf-8"
