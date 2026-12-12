@@ -251,11 +251,12 @@ def main() -> int:
         )
         verify(decoded)
 
-        # Regressions: putting it back into BODY, a display-only label, or a
-        # header row whose tapping cannot reach the native Candidate binder.
+        # Regressions: a collapsing empty row, putting candidates back into BODY,
+        # a display-only label, or a header disconnected from native selection.
         header = decoded / "res/layout/keyboard_iphone_t9_header.xml"
         correct_header = header.read_text(encoding="utf-8")
         for broken_header in (
+            correct_header.replace('android:visibility="invisible"', 'android:visibility="gone"'),
             correct_header.replace("softkey_holder_9key_left_panel", "header_reading_text"),
             correct_header.replace("HorizontalReadingTextCandidateHolderView", "TextView"),
             correct_header.replace('default_sub_view_count="1"', 'default_sub_view_count="4"'),
@@ -285,6 +286,14 @@ def main() -> int:
             "HorizontalReadingTextCandidateHolderView.smali"
         )
         correct_helper = helper.read_text(encoding="utf-8")
+        write(helper, correct_helper.replace("const/4 v0, 0x4", "const/4 v0, 0x8", 1))
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a candidate row that collapses when cleared")
+        write(helper, correct_helper)
         write(helper, correct_helper.replace("->putCandidates(", "->displayOnly("))
         try:
             verify(decoded)

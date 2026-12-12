@@ -42,7 +42,9 @@ public final class HorizontalReadingTextCandidateHolderView
     @Override
     public void clearCandidates() {
         super.clearCandidates();
-        setVisibility(View.GONE);
+        // Keep the reading row's space reserved when there is nothing to show.
+        // INVISIBLE preserves measurement without intercepting taps or drawing.
+        setVisibility(View.INVISIBLE);
         updateHeaderHeight();
     }
 
@@ -58,8 +60,7 @@ public final class HorizontalReadingTextCandidateHolderView
             if (parent instanceof T9HeaderView) {
                 ViewGroup.LayoutParams params = getLayoutParams();
                 ((T9HeaderView) parent).setReadingRowHeight(
-                        getVisibility() == View.VISIBLE && params != null
-                                ? Math.max(0, params.height) : 0);
+                        params != null ? Math.max(0, params.height) : 0);
                 return;
             }
             parent = parent.getParent();

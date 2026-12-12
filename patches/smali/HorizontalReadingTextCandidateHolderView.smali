@@ -27,7 +27,7 @@
 .method private candidateLayout()Landroid/widget/LinearLayout;
     .locals 3
 
-    .line 124
+    .line 125
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->getChildCount()I
 
     move-result v0
@@ -38,7 +38,7 @@
 
     return-object v1
 
-    .line 125
+    .line 126
     :cond_0
     const/4 v0, 0x0
 
@@ -46,7 +46,7 @@
 
     move-result-object v0
 
-    .line 126
+    .line 127
     instance-of v2, v0, Landroid/widget/LinearLayout;
 
     if-eqz v2, :cond_1
@@ -62,12 +62,12 @@
 .method private setHorizontalCandidateLayout()V
     .locals 2
 
-    .line 117
+    .line 118
     invoke-direct {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->candidateLayout()Landroid/widget/LinearLayout;
 
     move-result-object v0
 
-    .line 118
+    .line 119
     if-eqz v0, :cond_0
 
     invoke-virtual {v0}, Landroid/widget/LinearLayout;->getOrientation()I
@@ -76,74 +76,62 @@
 
     if-eqz v1, :cond_0
 
-    .line 119
+    .line 120
     const/4 v1, 0x0
 
     invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setOrientation(I)V
 
-    .line 121
+    .line 122
     :cond_0
     return-void
 .end method
 
 .method private updateHeaderHeight()V
-    .locals 4
+    .locals 3
 
-    .line 56
+    .line 58
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->getParent()Landroid/view/ViewParent;
 
     move-result-object v0
 
-    .line 57
+    .line 59
     :goto_0
     instance-of v1, v0, Landroid/view/View;
 
     if-eqz v1, :cond_2
 
-    .line 58
+    .line 60
     instance-of v1, v0, Lcom/google/android/inputmethod/pinyin/T9HeaderView;
 
     if-eqz v1, :cond_1
 
-    .line 59
+    .line 61
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
 
     move-result-object v1
 
-    .line 60
+    .line 62
     check-cast v0, Lcom/google/android/inputmethod/pinyin/T9HeaderView;
 
-    .line 61
-    invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->getVisibility()I
-
-    move-result v2
-
-    const/4 v3, 0x0
-
-    if-nez v2, :cond_0
+    .line 63
+    const/4 v2, 0x0
 
     if-eqz v1, :cond_0
 
-    .line 62
     iget v1, v1, Landroid/view/ViewGroup$LayoutParams;->height:I
 
-    invoke-static {v3, v1}, Ljava/lang/Math;->max(II)I
+    invoke-static {v2, v1}, Ljava/lang/Math;->max(II)I
 
-    move-result v3
+    move-result v2
 
-    goto :goto_1
-
+    .line 62
     :cond_0
-    nop
+    invoke-virtual {v0, v2}, Lcom/google/android/inputmethod/pinyin/T9HeaderView;->setReadingRowHeight(I)V
 
-    .line 60
-    :goto_1
-    invoke-virtual {v0, v3}, Lcom/google/android/inputmethod/pinyin/T9HeaderView;->setReadingRowHeight(I)V
-
-    .line 63
+    .line 64
     return-void
 
-    .line 65
+    .line 66
     :cond_1
     invoke-interface {v0}, Landroid/view/ViewParent;->getParent()Landroid/view/ViewParent;
 
@@ -151,7 +139,7 @@
 
     goto :goto_0
 
-    .line 67
+    .line 68
     :cond_2
     return-void
 .end method
@@ -164,75 +152,75 @@
     .line 44
     invoke-super {p0}, Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;->clearCandidates()V
 
-    .line 45
-    const/16 v0, 0x8
+    .line 47
+    const/4 v0, 0x4
 
     invoke-virtual {p0, v0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->setVisibility(I)V
 
-    .line 46
+    .line 48
     invoke-direct {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->updateHeaderHeight()V
 
-    .line 47
+    .line 49
     return-void
 .end method
 
 .method protected onAttachedToWindow()V
     .locals 0
 
-    .line 51
+    .line 53
     invoke-super {p0}, Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;->onAttachedToWindow()V
 
-    .line 52
+    .line 54
     invoke-direct {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->updateHeaderHeight()V
 
-    .line 53
+    .line 55
     return-void
 .end method
 
 .method protected onFinishInflate()V
     .locals 0
 
-    .line 71
+    .line 72
     invoke-super {p0}, Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;->onFinishInflate()V
 
-    .line 72
+    .line 73
     invoke-direct {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->setHorizontalCandidateLayout()V
 
-    .line 73
+    .line 74
     return-void
 .end method
 
 .method protected onMeasure(II)V
     .locals 8
 
-    .line 77
+    .line 78
     invoke-super {p0, p1, p2}, Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;->onMeasure(II)V
 
-    .line 78
+    .line 79
     invoke-direct {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->candidateLayout()Landroid/widget/LinearLayout;
 
     move-result-object v0
 
-    .line 79
+    .line 80
     if-nez v0, :cond_0
 
     return-void
 
-    .line 81
+    .line 82
     :cond_0
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->getMeasuredWidth()I
 
     move-result v1
 
-    .line 82
+    .line 83
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->getMeasuredHeight()I
 
     move-result v2
 
-    .line 83
+    .line 84
     nop
 
-    .line 84
+    .line 85
     const/4 v3, 0x0
 
     const/4 v4, 0x0
@@ -248,7 +236,7 @@
 
     if-ge v4, v6, :cond_2
 
-    .line 85
+    .line 86
     invoke-virtual {v0, v4}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
 
     move-result-object v6
@@ -261,13 +249,13 @@
 
     add-int/lit8 v5, v5, 0x1
 
-    .line 84
+    .line 85
     :cond_1
     add-int/lit8 v4, v4, 0x1
 
     goto :goto_0
 
-    .line 87
+    .line 88
     :cond_2
     if-lez v1, :cond_a
 
@@ -277,16 +265,16 @@
 
     goto :goto_3
 
-    .line 89
+    .line 90
     :cond_3
     invoke-direct {p0}, Lcom/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView;->setHorizontalCandidateLayout()V
 
-    .line 90
+    .line 91
     invoke-virtual {v0}, Landroid/widget/LinearLayout;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
 
     move-result-object v4
 
-    .line 91
+    .line 92
     if-eqz v4, :cond_5
 
     iget v6, v4, Landroid/view/ViewGroup$LayoutParams;->width:I
@@ -297,17 +285,17 @@
 
     if-eq v6, v2, :cond_5
 
-    .line 93
+    .line 94
     :cond_4
     iput v1, v4, Landroid/view/ViewGroup$LayoutParams;->width:I
 
-    .line 94
+    .line 95
     iput v2, v4, Landroid/view/ViewGroup$LayoutParams;->height:I
 
-    .line 95
+    .line 96
     invoke-virtual {v0, v4}, Landroid/widget/LinearLayout;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 97
+    .line 98
     :cond_5
     div-int/2addr v1, v5
 
@@ -317,7 +305,7 @@
 
     move-result v1
 
-    .line 98
+    .line 99
     nop
 
     :goto_1
@@ -327,12 +315,12 @@
 
     if-ge v3, v4, :cond_9
 
-    .line 99
+    .line 100
     invoke-virtual {v0, v3}, Landroid/widget/LinearLayout;->getChildAt(I)Landroid/view/View;
 
     move-result-object v4
 
-    .line 102
+    .line 103
     invoke-virtual {v4}, Landroid/view/View;->getVisibility()I
 
     move-result v5
@@ -341,13 +329,13 @@
 
     goto :goto_2
 
-    .line 103
+    .line 104
     :cond_6
     invoke-virtual {v4}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
 
     move-result-object v5
 
-    .line 104
+    .line 105
     if-eqz v5, :cond_8
 
     iget v6, v5, Landroid/view/ViewGroup$LayoutParams;->width:I
@@ -358,31 +346,31 @@
 
     if-eq v6, v2, :cond_8
 
-    .line 105
+    .line 106
     :cond_7
     iput v1, v5, Landroid/view/ViewGroup$LayoutParams;->width:I
 
-    .line 106
+    .line 107
     iput v2, v5, Landroid/view/ViewGroup$LayoutParams;->height:I
 
-    .line 107
+    .line 108
     invoke-virtual {v4, v5}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 98
+    .line 99
     :cond_8
     :goto_2
     add-int/lit8 v3, v3, 0x1
 
     goto :goto_1
 
-    .line 113
+    .line 114
     :cond_9
     invoke-super {p0, p1, p2}, Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;->onMeasure(II)V
 
-    .line 114
+    .line 115
     return-void
 
-    .line 87
+    .line 88
     :cond_a
     :goto_3
     return-void

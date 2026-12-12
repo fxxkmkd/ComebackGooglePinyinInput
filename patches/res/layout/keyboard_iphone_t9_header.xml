@@ -3,7 +3,7 @@
   xmlns:android="http://schemas.android.com/apk/res/android">
     <include layout="@layout/keyboard_incognito_overlay_header" />
     <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
-        <com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView android:id="@id/softkey_holder_9key_left_panel" android:layout_width="match_parent" android:layout_height="40dp" android:visibility="gone" android:scrollbars="none" default_sub_view_count="1" />
+        <com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView android:id="@id/softkey_holder_9key_left_panel" android:layout_width="match_parent" android:layout_height="40dp" android:visibility="invisible" android:scrollbars="none" default_sub_view_count="1" />
         <FrameLayout android:layout_width="fill_parent" android:layout_height="@dimen/keyboard_header_height">
             <FrameLayout android:tag="header-platform-native-layer" android:layout_width="fill_parent" android:layout_height="fill_parent">
                 <include layout="@layout/keyboard_prime_header_inner_chinese" />

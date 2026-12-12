@@ -116,7 +116,7 @@ def verify(decoded: Path) -> None:
     require(len(header_column) == 2, "Header must contain the reading strip and existing header")
     reading_view, regular_header = list(header_column)
     require(reading_view.get("default_sub_view_count") == "1", "Horizontal candidates must use the full row height")
-    require(reading_view.get(ANDROID + "visibility") == "gone", "The reading row must start hidden until candidates arrive")
+    require(reading_view.get(ANDROID + "visibility") == "invisible", "The empty reading row must reserve space from keyboard open")
     require_float(reading_view, "layout_height", 40.0, "Reading candidates need a tappable row height")
     require(
         reading_view.tag == "com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView"
@@ -135,6 +135,14 @@ def verify(decoded: Path) -> None:
         "smali/com/google/android/inputmethod/pinyin/"
         "HorizontalReadingTextCandidateHolderView.smali"
     )).read_text(encoding="utf-8")
+    clear_method = helper.split(".method public clearCandidates()V", 1)[1].split(".end method", 1)[0]
+    require("const/4 v0, 0x4" in clear_method,
+            "Clearing T9 candidates must hide content while preserving the row's layout space")
+    height_method = helper.split(".method private updateHeaderHeight()V", 1)[1].split(".end method", 1)[0]
+    require("LayoutParams;->height:I" in height_method
+            and "->setReadingRowHeight(I)V" in height_method
+            and "->getVisibility()" not in height_method,
+            "The T9 reading row height must stay reserved regardless of candidate visibility")
     native_holder = "Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;"
     require(f".super {native_holder}" in helper, "Reading row must inherit native candidate selection")
     require(
