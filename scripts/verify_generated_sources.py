@@ -20,6 +20,13 @@ OUT = ROOT / "patches/smali"
 # Per generator: its inputs, its output directory, and the classes it must produce.
 JOBS = [
     {
+        "name": "horizontal-reading-candidates",
+        "generator": "generate_horizontal_reading_candidate_smali.py",
+        "sources": [PKG / "HorizontalReadingTextCandidateHolderView.java"],
+        "output_dir": OUT,
+        "classes": ["HorizontalReadingTextCandidateHolderView"],
+    },
+    {
         "name": "floating-keyboard",
         "generator": "generate_floating_keyboard_smali.py",
         "sources": [

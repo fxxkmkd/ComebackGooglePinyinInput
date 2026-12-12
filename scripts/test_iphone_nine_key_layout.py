@@ -26,8 +26,8 @@ def main() -> int:
             decoded / "res/layout/keyboard_9key_body_inner.xml",
             '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" '
             'style="@style/BodyInner">\n'
-            '  <include layout="@layout/keyboard_9key_input_area" />\n'
-            '  <include layout="@layout/keyboard_prime_bottom" />\n'
+            '    <include layout="@layout/keyboard_9key_input_area" />\n'
+            '    <include layout="@layout/keyboard_prime_bottom" />\n'
             '</LinearLayout>\n',
         )
         write(decoded / "res/values/ids.xml", "<resources>\n</resources>\n")
@@ -123,6 +123,37 @@ def main() -> int:
 
         patch_iphone_nine_key_layout(decoded)
         verify(decoded)
+
+        # Regressions that used to look plausible but could not select pinyin:
+        # a header-only ID, a plain label, or a missing packaged helper.
+        body = decoded / "res/layout/keyboard_9key_body_inner.xml"
+        correct_body = body.read_text(encoding="utf-8")
+        for broken_body in (
+            correct_body.replace("@id/softkey_holder_9key_left_panel", "@id/header_reading_text"),
+            correct_body.replace("com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView", "TextView"),
+            correct_body.replace('default_sub_view_count="1"', 'default_sub_view_count="4"'),
+        ):
+            write(body, broken_body)
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("Verifier accepted a nonfunctional reading-candidate row")
+        write(body, correct_body)
+        helper = decoded / (
+            "smali/com/google/android/inputmethod/pinyin/"
+            "HorizontalReadingTextCandidateHolderView.smali"
+        )
+        correct_helper = helper.read_text(encoding="utf-8")
+        write(helper, correct_helper.replace("->putCandidates(", "->displayOnly("))
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a display-only reading-candidate helper")
+        write(helper, correct_helper)
 
         # Apktool escapes # and can normalize ￥ to ¥ in a decode/rebuild
         # round-trip. The final-APK verifier must accept that equivalent form.

@@ -91,6 +91,28 @@ def verify(decoded: Path) -> None:
         [item.get("layout") for item in body.findall("include")] == ["@layout/keyboard_9key_input_area"],
         "Grid must fill the body without a second bottom row",
     )
+    reading_id = "@id/softkey_holder_9key_left_panel"
+    reading_views = [item for item in body.iter() if item.get(ANDROID + "id") == reading_id]
+    require(len(reading_views) == 1, "T9 BODY must contain one native reading-candidate holder")
+    reading_view = reading_views[0]
+    require(
+        reading_view.tag == "com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView",
+        "Reading candidates must be native selectable SoftKeyViews, not a text label",
+    )
+    require(list(body)[0] is reading_view, "Reading candidates must appear above the T9 grid")
+    require(reading_view.get("default_sub_view_count") == "1", "Horizontal candidates must use the full row height")
+    require(reading_view.get(ANDROID + "visibility") == "gone", "The reading row must start hidden until candidates arrive")
+    require_float(reading_view, "layout_height", 40.0, "Reading candidates need a tappable row height")
+    helper = (decoded / (
+        "smali/com/google/android/inputmethod/pinyin/"
+        "HorizontalReadingTextCandidateHolderView.smali"
+    )).read_text(encoding="utf-8")
+    native_holder = "Lcom/google/android/apps/inputmethod/libs/framework/keyboard/widget/ReadingTextCandidateHolderView;"
+    require(f".super {native_holder}" in helper, "Reading row must inherit native candidate selection")
+    require(
+        f"{native_holder}->putCandidates(Ljava/util/List;)I" in helper,
+        "Reading row must pass the original Candidate objects to native binding",
+    )
 
     left = xml(decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml")
     left_map = {item.get("view_id"): item.get("key_id") for item in left.findall(".//mapping")}
@@ -229,11 +251,40 @@ def verify(decoded: Path) -> None:
         require(stable.get(name) == value, f"Wrong stable resource ID: {name}")
 
 
+def verify_reading_candidate_selection(decoded: Path) -> None:
+    """Check the packaged native path from the BODY holder to the IME decoder."""
+    framework = decoded / "smali/com/google/android/apps/inputmethod/libs/framework"
+    t9 = (framework / "keyboard/T9Keyboard.smali").read_text(encoding="utf-8")
+    stable = {
+        item.get("name"): item.get("id")
+        for item in xml(decoded / "res/values/public.xml").findall("public")
+    }
+    require(stable.get("softkey_holder_9key_left_panel") == "0x7f0f02b9", "Native T9 holder ID changed")
+    require("0x7f0f02b9" in t9 and "->findViewById(I)" in t9, "T9 must find its BODY reading holder")
+    require("->putCandidates(Ljava/util/List;)I" in t9, "T9 must populate reading candidates")
+    holder = (framework / "keyboard/widget/ReadingTextCandidateHolderView.smali").read_text(encoding="utf-8")
+    require("-0x2713" in holder, "Native READING_TEXT_SELECT action is missing")
+    require(
+        "->a(ILcom/google/android/apps/inputmethod/libs/framework/core/KeyData$a;Ljava/lang/Object;)" in holder,
+        "Reading selection must carry the native Candidate object",
+    )
+    require("->setSoftKeyDefs(" in holder, "Reading candidates must bind native SoftKeyViews")
+    view = (framework / "keyboard/SoftKeyboardView.smali").read_text(encoding="utf-8")
+    require("->setSoftKeyViewListener(" in view, "Reading candidate keys need the keyboard event listener")
+    bundle = (framework / "core/InputBundle.smali").read_text(encoding="utf-8")
+    require("-0x2713 ->" in bundle, "InputBundle must handle READING_TEXT_SELECT")
+    require(
+        "IIme;->selectReadingTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)V" in bundle,
+        "Reading selection must reach the IME decoder, rather than commit the pinyin label",
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("decoded", type=Path)
     args = parser.parse_args()
     verify(args.decoded)
+    verify_reading_candidate_selection(args.decoded)
     print("iPhone nine-key positions and actions verified")
     return 0
 

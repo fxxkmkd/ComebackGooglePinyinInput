@@ -73,6 +73,28 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
 
     body_inner = decoded / "res/layout/keyboard_9key_body_inner.xml"
     replace_once(body_inner, '  <include layout="@layout/keyboard_prime_bottom" />\n', "")
+    # T9Keyboard discovers reading candidates only in BODY, using this native
+    # ID. Keep the native holder/listener chain; a header label cannot select
+    # a Candidate or call IIme.selectReadingTextCandidate().
+    replace_once(
+        body_inner,
+        '    <include layout="@layout/keyboard_9key_input_area" />',
+        '    <com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView '
+        'android:id="@id/softkey_holder_9key_left_panel" '
+        'android:layout_width="match_parent" android:layout_height="40dp" '
+        'android:visibility="gone" android:scrollbars="none" '
+        'default_sub_view_count="1" />\n'
+        '    <include layout="@layout/keyboard_9key_input_area" />',
+    )
+    helper = ROOT / "patches/smali/HorizontalReadingTextCandidateHolderView.smali"
+    destination = decoded / (
+        "smali/com/google/android/inputmethod/pinyin/"
+        "HorizontalReadingTextCandidateHolderView.smali"
+    )
+    if destination.exists():
+        raise RuntimeError(f"Refusing to overwrite existing helper: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(helper, destination)
 
     ids = decoded / "res/values/ids.xml"
     replace_once(ids, "</resources>", """    <item type="id" name="iphone_9key_left_123" />
