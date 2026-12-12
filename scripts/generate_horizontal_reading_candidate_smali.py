@@ -12,8 +12,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "patches/java/com/google/android/inputmethod/pinyin/HorizontalReadingTextCandidateHolderView.java"
-OUTPUT = ROOT / "patches/smali/HorizontalReadingTextCandidateHolderView.smali"
+NAMES = ("HorizontalReadingTextCandidateHolderView", "IphoneT9Keyboard", "T9HeaderView")
+SOURCES = [ROOT / f"patches/java/com/google/android/inputmethod/pinyin/{name}.java" for name in NAMES]
 
 READING_VIEW_STUB = r"""
 package com.google.android.apps.inputmethod.libs.framework.keyboard.widget;
@@ -26,6 +26,35 @@ public class ReadingTextCandidateHolderView extends android.widget.ScrollView {
     public void clearCandidates() { }
 }
 """
+
+FRAMEWORK_STUBS = {
+    "keyboard/SoftKeyboardView.java": """
+package com.google.android.apps.inputmethod.libs.framework.keyboard;
+public class SoftKeyboardView extends android.widget.FrameLayout {
+    public SoftKeyboardView(android.content.Context context) { super(context); }
+    public SoftKeyboardView(android.content.Context context, android.util.AttributeSet attrs) { super(context, attrs); }
+}
+""",
+    "core/metadata/KeyboardViewDef.java": """
+package com.google.android.apps.inputmethod.libs.framework.core.metadata;
+public class KeyboardViewDef {
+    public enum Type { HEADER, BODY }
+    public Type a;
+}
+""",
+    "keyboard/PrimeKeyboard.java": """
+package com.google.android.apps.inputmethod.libs.framework.keyboard;
+import com.google.android.apps.inputmethod.libs.framework.core.metadata.KeyboardViewDef;
+import com.google.android.apps.inputmethod.libs.framework.core.Candidate;
+public class PrimeKeyboard {
+    public void a(SoftKeyboardView view, KeyboardViewDef definition) { }
+    protected void a(KeyboardViewDef definition) { }
+    public void setReadingTextCandidates(java.util.List<Candidate> candidates) { }
+    public boolean setComposingText(CharSequence text) { return true; }
+    public void onDeactivate() { }
+}
+""",
+}
 
 
 def main() -> int:
@@ -44,7 +73,7 @@ def main() -> int:
     jar = jdk / "bin/jar.exe"
     d8 = args.build_tools.resolve() / "d8.bat"
     apktool = args.apktool.resolve()
-    for path in (SOURCE, android_jar, javac, jar, d8, apktool):
+    for path in (*SOURCES, android_jar, javac, jar, d8, apktool):
         if not path.exists():
             raise FileNotFoundError(path)
 
@@ -69,12 +98,18 @@ def main() -> int:
             "package com.google.android.apps.inputmethod.libs.framework.core;\n"
             "public class Candidate { }\n", encoding="utf-8",
         )
+        extra_stubs = []
+        for relative, content in FRAMEWORK_STUBS.items():
+            source = stubs / "com/google/android/apps/inputmethod/libs/framework" / relative
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text(content, encoding="utf-8")
+            extra_stubs.append(source)
         stub_classes = root / "stub-classes"
         stub_classes.mkdir()
         subprocess.run(
             [str(javac), "-source", "7", "-target", "7", "-bootclasspath",
              str(android_jar), "-d", str(stub_classes), str(stub_source),
-             str(candidate_source)],
+             str(candidate_source), *(str(path) for path in extra_stubs)],
             check=True, env=environment,
         )
 
@@ -83,7 +118,7 @@ def main() -> int:
         subprocess.run(
             [str(javac), "-source", "7", "-target", "7", "-bootclasspath",
              str(android_jar), "-classpath", str(stub_classes), "-d", str(classes),
-             str(SOURCE)],
+             *(str(path) for path in SOURCES)],
             check=True, env=environment,
         )
         compiled = root / "horizontal-reading-candidate.jar"
@@ -105,15 +140,13 @@ def main() -> int:
              str(apk), "-o", str(decoded)],
             check=True, env=environment,
         )
-        generated = decoded / (
-            "smali/com/google/android/inputmethod/pinyin/"
-            "HorizontalReadingTextCandidateHolderView.smali"
-        )
-        if not generated.is_file():
-            raise RuntimeError(f"Generated view Smali missing: {generated}")
-        shutil.copyfile(generated, OUTPUT)
+        for name in NAMES:
+            generated = decoded / f"smali/com/google/android/inputmethod/pinyin/{name}.smali"
+            if not generated.is_file():
+                raise RuntimeError(f"Generated view Smali missing: {generated}")
+            shutil.copyfile(generated, ROOT / f"patches/smali/{name}.smali")
 
-    print(f"Generated {OUTPUT.relative_to(ROOT)}")
+    print(f"Generated {', '.join(NAMES)}")
     return 0
 
 

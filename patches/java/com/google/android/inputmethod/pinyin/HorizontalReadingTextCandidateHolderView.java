@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.LinearLayout;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public final class HorizontalReadingTextCandidateHolderView
         // may otherwise be empty and immediately hide the row again.
         int count = super.putCandidates(candidates);
         setVisibility(View.VISIBLE);
+        updateHeaderHeight();
         requestLayout();
         return count;
     }
@@ -41,6 +43,27 @@ public final class HorizontalReadingTextCandidateHolderView
     public void clearCandidates() {
         super.clearCandidates();
         setVisibility(View.GONE);
+        updateHeaderHeight();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        updateHeaderHeight();
+    }
+
+    private void updateHeaderHeight() {
+        ViewParent parent = getParent();
+        while (parent instanceof View) {
+            if (parent instanceof T9HeaderView) {
+                ViewGroup.LayoutParams params = getLayoutParams();
+                ((T9HeaderView) parent).setReadingRowHeight(
+                        getVisibility() == View.VISIBLE && params != null
+                                ? Math.max(0, params.height) : 0);
+                return;
+            }
+            parent = parent.getParent();
+        }
     }
 
     @Override

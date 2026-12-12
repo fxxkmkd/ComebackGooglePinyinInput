@@ -22,9 +22,11 @@ JOBS = [
     {
         "name": "horizontal-reading-candidates",
         "generator": "generate_horizontal_reading_candidate_smali.py",
-        "sources": [PKG / "HorizontalReadingTextCandidateHolderView.java"],
+        "sources": [PKG / f"{name}.java" for name in (
+            "HorizontalReadingTextCandidateHolderView", "IphoneT9Keyboard", "T9HeaderView",
+        )],
         "output_dir": OUT,
-        "classes": ["HorizontalReadingTextCandidateHolderView"],
+        "classes": ["HorizontalReadingTextCandidateHolderView", "IphoneT9Keyboard", "T9HeaderView"],
     },
     {
         "name": "floating-keyboard",

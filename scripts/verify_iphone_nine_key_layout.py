@@ -91,18 +91,46 @@ def verify(decoded: Path) -> None:
         [item.get("layout") for item in body.findall("include")] == ["@layout/keyboard_9key_input_area"],
         "Grid must fill the body without a second bottom row",
     )
-    reading_id = "@id/softkey_holder_9key_left_panel"
-    reading_views = [item for item in body.iter() if item.get(ANDROID + "id") == reading_id]
-    require(len(reading_views) == 1, "T9 BODY must contain one native reading-candidate holder")
-    reading_view = reading_views[0]
     require(
-        reading_view.tag == "com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView",
-        "Reading candidates must be native selectable SoftKeyViews, not a text label",
+        not any(item.get(ANDROID + "id") == "@id/softkey_holder_9key_left_panel" for item in body.iter()),
+        "Reading candidates must not consume T9 body height",
     )
-    require(list(body)[0] is reading_view, "Reading candidates must appear above the T9 grid")
+
+    keyboard = xml(decoded / "res/xml/keyboard_zh_cn_pinyin_9key.xml").find("keyboard")
+    require(keyboard is not None, "Missing Chinese T9 keyboard definition")
+    require(
+        keyboard.get("class") == "com.google.android.inputmethod.pinyin.IphoneT9Keyboard",
+        "Chinese T9 must bind reading candidates to its header",
+    )
+    header_ref = next((item for item in keyboard.findall("view") if item.get("type") == "header"), None)
+    require(header_ref is not None and header_ref.get("layout") == "@layout/keyboard_iphone_t9_header",
+            "Chinese T9 must use the taller iPhone candidate header")
+    header = xml(decoded / "res/layout/keyboard_iphone_t9_header.xml")
+    require(header.tag == "com.google.android.inputmethod.pinyin.T9HeaderView",
+            "The T9 header must preserve SoftKeyboardView event dispatch")
+    header_column = next((item for item in header if item.tag == "LinearLayout"), None)
+    require(header_column is not None and header_column.get(ANDROID + "orientation") == "vertical",
+            "The reading strip and existing header must be vertically stacked")
+    require(header_column.get(ANDROID + "layout_height") == "fill_parent",
+            "Header contents must follow its dynamic height")
+    require(len(header_column) == 2, "Header must contain the reading strip and existing header")
+    reading_view, regular_header = list(header_column)
     require(reading_view.get("default_sub_view_count") == "1", "Horizontal candidates must use the full row height")
     require(reading_view.get(ANDROID + "visibility") == "gone", "The reading row must start hidden until candidates arrive")
     require_float(reading_view, "layout_height", 40.0, "Reading candidates need a tappable row height")
+    require(
+        reading_view.tag == "com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView"
+        and reading_view.get(ANDROID + "id") == "@id/softkey_holder_9key_left_panel",
+        "The top strip must be the native selectable T9 reading-candidate holder",
+    )
+    require(regular_header.tag == "FrameLayout", "Existing candidate/header layer must stay below pinyin")
+    require(regular_header.get(ANDROID + "layout_height") == "@dimen/keyboard_header_height",
+            "Existing Chinese candidate/header geometry must be retained")
+    regular_header_text = ET.tostring(regular_header, encoding="unicode")
+    require("keyboard_prime_header_inner_chinese" in regular_header_text
+            and "keyboard_candidates_header_inner" in regular_header_text
+            and "HeaderPlatformHostView" in regular_header_text,
+            "Existing Chinese header, Hanzi candidates, and platform slot must remain intact")
     helper = (decoded / (
         "smali/com/google/android/inputmethod/pinyin/"
         "HorizontalReadingTextCandidateHolderView.smali"
@@ -113,6 +141,16 @@ def verify(decoded: Path) -> None:
         f"{native_holder}->putCandidates(Ljava/util/List;)I" in helper,
         "Reading row must pass the original Candidate objects to native binding",
     )
+    keyboard_helper = (decoded / "smali/com/google/android/inputmethod/pinyin/IphoneT9Keyboard.smali").read_text(encoding="utf-8")
+    require("->findViewById(I)" in keyboard_helper and "0x7f0f02b9" in keyboard_helper,
+            "T9 must discover the new header holder")
+    require("HorizontalReadingTextCandidateHolderView;->putCandidates(Ljava/util/List;)I" in keyboard_helper,
+            "T9 must populate selectable reading candidates in the header")
+    require("PrimeKeyboard;->setReadingTextCandidates(Ljava/util/List;)V" in keyboard_helper,
+            "Native Chinese candidate updates must remain connected")
+    header_helper = (decoded / "smali/com/google/android/inputmethod/pinyin/T9HeaderView.smali").read_text(encoding="utf-8")
+    require("SoftKeyboardView;" in header_helper and "->setLayoutParams(" in header_helper,
+            "Header expansion must keep framework touch dispatch and reserve strip height")
 
     left = xml(decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml")
     left_map = {item.get("view_id"): item.get("key_id") for item in left.findall(".//mapping")}
@@ -252,16 +290,16 @@ def verify(decoded: Path) -> None:
 
 
 def verify_reading_candidate_selection(decoded: Path) -> None:
-    """Check the packaged native path from the BODY holder to the IME decoder."""
+    """Check the packaged native path from the HEADER holder to the IME decoder."""
     framework = decoded / "smali/com/google/android/apps/inputmethod/libs/framework"
-    t9 = (framework / "keyboard/T9Keyboard.smali").read_text(encoding="utf-8")
+    t9 = (decoded / "smali/com/google/android/inputmethod/pinyin/IphoneT9Keyboard.smali").read_text(encoding="utf-8")
     stable = {
         item.get("name"): item.get("id")
         for item in xml(decoded / "res/values/public.xml").findall("public")
     }
     require(stable.get("softkey_holder_9key_left_panel") == "0x7f0f02b9", "Native T9 holder ID changed")
-    require("0x7f0f02b9" in t9 and "->findViewById(I)" in t9, "T9 must find its BODY reading holder")
-    require("->putCandidates(Ljava/util/List;)I" in t9, "T9 must populate reading candidates")
+    require("0x7f0f02b9" in t9 and "->findViewById(I)" in t9, "T9 must find its HEADER reading holder")
+    require("HorizontalReadingTextCandidateHolderView;->putCandidates(Ljava/util/List;)I" in t9, "T9 must populate reading candidates")
     holder = (framework / "keyboard/widget/ReadingTextCandidateHolderView.smali").read_text(encoding="utf-8")
     require("-0x2713" in holder, "Native READING_TEXT_SELECT action is missing")
     require(

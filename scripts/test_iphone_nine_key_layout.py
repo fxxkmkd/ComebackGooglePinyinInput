@@ -30,6 +30,13 @@ def main() -> int:
             '    <include layout="@layout/keyboard_prime_bottom" />\n'
             '</LinearLayout>\n',
         )
+        write(
+            decoded / "res/xml/keyboard_zh_cn_pinyin_9key.xml",
+            '<framework><keyboard class=".keyboard.T9Keyboard">'
+            '<view layout="@layout/keyboard_prime_header" type="header" />'
+            '<view layout="@layout/keyboard_9key_chinese_body" type="body" />'
+            '</keyboard></framework>\n',
+        )
         write(decoded / "res/values/ids.xml", "<resources>\n</resources>\n")
         write(decoded / "res/values/public.xml", "<resources>\n</resources>\n")
         write(
@@ -122,24 +129,46 @@ def main() -> int:
         )
 
         patch_iphone_nine_key_layout(decoded)
+        keyboard_path = decoded / "res/xml/keyboard_zh_cn_pinyin_9key.xml"
+        keyboard_text = keyboard_path.read_text(encoding="utf-8").replace(
+            'layout="@layout/keyboard_prime_header"',
+            'layout="@layout/keyboard_iphone_t9_header"',
+        )
+        write(keyboard_path, keyboard_text)
+        write(
+            decoded / "res/layout/keyboard_iphone_t9_header.xml",
+            (ROOT / "patches/res/layout/keyboard_iphone_t9_header.xml").read_text(encoding="utf-8"),
+        )
         verify(decoded)
 
-        # Regressions that used to look plausible but could not select pinyin:
-        # a header-only ID, a plain label, or a missing packaged helper.
-        body = decoded / "res/layout/keyboard_9key_body_inner.xml"
-        correct_body = body.read_text(encoding="utf-8")
-        for broken_body in (
-            correct_body.replace("@id/softkey_holder_9key_left_panel", "@id/header_reading_text"),
-            correct_body.replace("com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView", "TextView"),
-            correct_body.replace('default_sub_view_count="1"', 'default_sub_view_count="4"'),
+        # Regressions: putting it back into BODY, a display-only label, or a
+        # header row whose tapping cannot reach the native Candidate binder.
+        header = decoded / "res/layout/keyboard_iphone_t9_header.xml"
+        correct_header = header.read_text(encoding="utf-8")
+        for broken_header in (
+            correct_header.replace("softkey_holder_9key_left_panel", "header_reading_text"),
+            correct_header.replace("HorizontalReadingTextCandidateHolderView", "TextView"),
+            correct_header.replace('default_sub_view_count="1"', 'default_sub_view_count="4"'),
         ):
-            write(body, broken_body)
+            write(header, broken_header)
             try:
                 verify(decoded)
             except RuntimeError:
                 pass
             else:
-                raise AssertionError("Verifier accepted a nonfunctional reading-candidate row")
+                raise AssertionError("Verifier accepted a malformed reading-candidate header")
+        write(header, correct_header)
+        body = decoded / "res/layout/keyboard_9key_body_inner.xml"
+        correct_body = body.read_text(encoding="utf-8")
+        write(body, correct_body.replace(
+            '@layout/keyboard_9key_input_area', '@layout/missing_or_shrunken_grid'
+        ))
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a T9 body without its full-size grid")
         write(body, correct_body)
         helper = decoded / (
             "smali/com/google/android/inputmethod/pinyin/"
@@ -154,6 +183,18 @@ def main() -> int:
         else:
             raise AssertionError("Verifier accepted a display-only reading-candidate helper")
         write(helper, correct_helper)
+        keyboard_helper = decoded / "smali/com/google/android/inputmethod/pinyin/IphoneT9Keyboard.smali"
+        correct_keyboard_helper = keyboard_helper.read_text(encoding="utf-8")
+        write(keyboard_helper, correct_keyboard_helper.replace(
+            "HorizontalReadingTextCandidateHolderView;->putCandidates(", "HorizontalReadingTextCandidateHolderView;->displayOnly("
+        ))
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a header disconnected from T9 candidates")
+        write(keyboard_helper, correct_keyboard_helper)
 
         # Apktool escapes # and can normalize ￥ to ¥ in a decode/rebuild
         # round-trip. The final-APK verifier must accept that equivalent form.

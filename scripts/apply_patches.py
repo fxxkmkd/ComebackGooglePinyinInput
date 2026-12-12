@@ -73,28 +73,20 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
 
     body_inner = decoded / "res/layout/keyboard_9key_body_inner.xml"
     replace_once(body_inner, '  <include layout="@layout/keyboard_prime_bottom" />\n', "")
-    # T9Keyboard discovers reading candidates only in BODY, using this native
-    # ID. Keep the native holder/listener chain; a header label cannot select
-    # a Candidate or call IIme.selectReadingTextCandidate().
+    # Keep BODY entirely available to the grid. Only this Chinese T9 keyboard
+    # uses the header-bound subclass; stock T9 keyboards and the IME are intact.
     replace_once(
-        body_inner,
-        '    <include layout="@layout/keyboard_9key_input_area" />',
-        '    <com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView '
-        'android:id="@id/softkey_holder_9key_left_panel" '
-        'android:layout_width="match_parent" android:layout_height="40dp" '
-        'android:visibility="gone" android:scrollbars="none" '
-        'default_sub_view_count="1" />\n'
-        '    <include layout="@layout/keyboard_9key_input_area" />',
+        decoded / "res/xml/keyboard_zh_cn_pinyin_9key.xml",
+        'class=".keyboard.T9Keyboard"',
+        'class="com.google.android.inputmethod.pinyin.IphoneT9Keyboard"',
     )
-    helper = ROOT / "patches/smali/HorizontalReadingTextCandidateHolderView.smali"
-    destination = decoded / (
-        "smali/com/google/android/inputmethod/pinyin/"
-        "HorizontalReadingTextCandidateHolderView.smali"
-    )
-    if destination.exists():
-        raise RuntimeError(f"Refusing to overwrite existing helper: {destination}")
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(helper, destination)
+    for name in ("HorizontalReadingTextCandidateHolderView", "IphoneT9Keyboard", "T9HeaderView"):
+        helper = ROOT / f"patches/smali/{name}.smali"
+        destination = decoded / f"smali/com/google/android/inputmethod/pinyin/{name}.smali"
+        if destination.exists():
+            raise RuntimeError(f"Refusing to overwrite existing helper: {destination}")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(helper, destination)
 
     ids = decoded / "res/values/ids.xml"
     replace_once(ids, "</resources>", """    <item type="id" name="iphone_9key_left_123" />
@@ -703,11 +695,15 @@ def apply(
         "keyboard_zh_cn_stroke.xml",
     ):
         keyboard_xml = decoded / "res/xml" / name
+        header_layout = (
+            "keyboard_iphone_t9_header" if name == "keyboard_zh_cn_pinyin_9key.xml"
+            else "keyboard_prime_header_chinese"
+        )
         replace_once(
             keyboard_xml,
             '        <view layout="@layout/keyboard_prime_header" scalable="false" type="header">\n'
             '            <softkeys href="@xml/softkeys_header_prime" />',
-            '        <view layout="@layout/keyboard_prime_header_chinese" scalable="false" type="header">\n'
+            f'        <view layout="@layout/{header_layout}" scalable="false" type="header">\n'
             '            <softkeys href="@xml/softkeys_header_prime" />\n'
             '            <softkeys href="@xml/softkeys_header_simplified_traditional_toggle" />',
         )
