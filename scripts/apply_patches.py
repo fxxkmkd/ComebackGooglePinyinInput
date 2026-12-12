@@ -155,19 +155,12 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     replace_once(function_keys, "</softkeys>", function_definitions)
 
     keymap = decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml"
-    # These view IDs already have upstream mappings. Replace those entries in
-    # place; appending another mapping leaves 123 targeting the stock symbol
-    # keyboard and makes the selected action depend on duplicate-map ordering.
-    for old, new in (
-        ('<mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_switch_to_non_prime_keyboard" />',
-         '<mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_iphone_9key_left_number" />'),
-        ('<mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_9key_1" />',
-         '<mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_iphone_9key_left_symbols" />'),
-        ('<mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_switch_to_en" />',
-         '<mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_iphone_9key_left_english" />'),
-    ):
-        replace_once(keymap, old, new)
+    # The pinned upstream APK only has a keygroup_mapping here. Add each custom
+    # control once; the verifier rejects duplicate IDs if the source changes.
     left_mappings = """    <key_mapping>
+        <mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_iphone_9key_left_number" />
+        <mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_iphone_9key_left_symbols" />
+        <mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_iphone_9key_left_english" />
         <mapping view_id="@id/iphone_9key_punctuation" key_id="@id/softkey_iphone_9key_punctuation" />
         <mapping view_id="@id/iphone_9key_globe" key_id="@id/softkey_switch_to_next_language" />
     </key_mapping>

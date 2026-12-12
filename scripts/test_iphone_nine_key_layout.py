@@ -60,11 +60,9 @@ def main() -> int:
         write(
             decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml",
             '<framework>\n'
-            '  <key_mapping>\n'
-            '    <mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_switch_to_non_prime_keyboard" />\n'
-            '    <mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_9key_1" />\n'
-            '    <mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_switch_to_en" />\n'
-            '  </key_mapping>\n'
+            '  <keygroup_mapping group_view_id="@id/softkey_holder_9key_left_panel">\n'
+            '    <key key_id="@id/softkey_question_zh_left_panel" />\n'
+            '  </keygroup_mapping>\n'
             '</framework>\n',
         )
         write(
@@ -262,8 +260,8 @@ def main() -> int:
         function_keys.write_text(decoded_keys, encoding="utf-8", newline="\n")
         verify(decoded)
 
-        # The upstream left-panel IDs are pre-mapped. The patch must replace
-        # them, never append a duplicate that can route 123/#@$ inconsistently.
+        # The pinned source has a keygroup_mapping but no direct mappings for
+        # the custom grid IDs. The patch must add each intended mapping once.
         left_map = decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml"
         correct_left_map = left_map.read_text(encoding="utf-8")
         bad_left_maps = (
