@@ -93,6 +93,11 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     # the supplied iPhone reference, keeping native digit, delete, IME-action,
     # punctuation, and category softkeys behind explicit view mappings.
     digit_body = decoded / "res/layout/keyboard_non_prime_digit_body.xml"
+    tablet_digit_bodies = sorted(
+        (decoded / "res").glob("layout-sw600dp*/keyboard_non_prime_digit_body.xml")
+    )
+    if not tablet_digit_bodies:
+        raise RuntimeError("Missing large-screen digit body resource variant")
     native_digit_body = digit_body.read_text(encoding="utf-8")
     for marker in (
         'android:id="@id/softkey_holder_9key_left_panel"',
@@ -100,6 +105,16 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     ):
         if native_digit_body.count(marker) != 1:
             raise RuntimeError(f"Unexpected native digit body; expected one {marker}")
+    for tablet_digit_body in tablet_digit_bodies:
+        native_tablet_digit_body = tablet_digit_body.read_text(encoding="utf-8")
+        for marker in (
+            'layout="@layout/keyboard_non_prime_digit_input_area"',
+            'layout="@layout/keyboard_non_prime_bottom_digit"',
+        ):
+            if native_tablet_digit_body.count(marker) != 1:
+                raise RuntimeError(
+                    f"Unexpected native tablet digit body in {tablet_digit_body}; expected one {marker}"
+                )
     digit_grid = """<?xml version="1.0" encoding="utf-8"?>
 <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView style="@style/Body"
   xmlns:android="http://schemas.android.com/apk/res/android">
@@ -144,7 +159,30 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
                     finish = line.index('"', begin + len(marker)) + 1
                     line = line[:begin] + line[finish:]
         weighted_digit_grid.append(line)
-    digit_body.write_text("\n".join(weighted_digit_grid) + "\n", encoding="utf-8")
+    patched_digit_grid = "\n".join(weighted_digit_grid) + "\n"
+    digit_body.write_text(patched_digit_grid, encoding="utf-8")
+    for tablet_digit_body in tablet_digit_bodies:
+        tablet_digit_body.write_text(patched_digit_grid, encoding="utf-8")
+
+    # Large-screen resources have a separate keyboard definition. It used to
+    # retain the stock arithmetic rail and override ABC with the symbol key.
+    # Point it at the same patched mappings used by the phone layout.
+    tablet_digit_keyboards = sorted(
+        (decoded / "res").glob("xml-sw600dp*/keyboard_non_prime_digit.xml")
+    )
+    if not tablet_digit_keyboards:
+        raise RuntimeError("Missing large-screen digit keyboard resource variant")
+    for tablet_digit_keyboard in tablet_digit_keyboards:
+        replace_once(
+            tablet_digit_keyboard,
+            'href="@xml/keymapping_bottom_digit_tablet"',
+            'href="@xml/keymapping_bottom_digit"',
+        )
+        replace_once(
+            tablet_digit_keyboard,
+            'href="@xml/keymapping_non_prime_digit_body_right_side"',
+            'href="@xml/keymapping_body_digit_right_panel"',
+        )
 
     ids = decoded / "res/values/ids.xml"
     replace_once(ids, "</resources>", """    <item type="id" name="iphone_9key_left_123" />
@@ -185,7 +223,7 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
       <label location="@id/label" value="#@__YEN__" />
     </softkey>
     <softkey id="@id/softkey_iphone_9key_left_english" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/english_keyboard_key_content_desc">
-      <action type="PRESS" keycode="SWITCH_TO_NEXT_LANGUAGE" />
+      <action type="PRESS" keycode="SWITCH_LANGUAGE" data="en" />
       <label location="@id/label" value="ABC" />
     </softkey>
     <softkey id="@id/softkey_iphone_9key_punctuation" layout="@layout/softkey_label_9key_1" popup_timing="ON_GESTURE" content_description="@string/ninekey_1_key_content_desc">

@@ -174,7 +174,7 @@ def verify(decoded: Path) -> None:
     expected_keys = (
         ("@id/softkey_iphone_9key_left_number", "123", "SWITCH_KEYBOARD", "digit"),
         ("@id/softkey_iphone_9key_left_symbols", "#@" + chr(0xffe5), "SWITCH_KEYBOARD", "symbol"),
-        ("@id/softkey_iphone_9key_left_english", "ABC", "SWITCH_TO_NEXT_LANGUAGE", None),
+        ("@id/softkey_iphone_9key_left_english", "ABC", "SWITCH_LANGUAGE", "en"),
     )
     for key_id, label, keycode, data in expected_keys:
         node = definitions.get(key_id)
@@ -324,12 +324,32 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
         "@xml/keymapping_bottom_digit",
     }.issubset(digit_mapping_refs), "Digit page must load all number, delete, and bottom-key mappings")
 
-    digit = xml(decoded / "res/layout/keyboard_non_prime_digit_body.xml")
-    digit_grid = next((item for item in digit.iter() if item.tag == "GridLayout"), None)
-    require(digit_grid is not None, "Digit keypad must use the reference grid")
-    require(digit_grid.get(ANDROID + "columnCount") == "5", "Digit keypad must have five aligned columns")
-    require(digit_grid.get(ANDROID + "rowCount") == "4", "Digit keypad must have four rows")
-    require_float(digit_grid, "layout_weight", 1000.0, "Digit grid must fill the keyboard body")
+    tablet_keyboard_paths = sorted(
+        (decoded / "res").glob("xml-sw600dp*/keyboard_non_prime_digit.xml")
+    )
+    require(tablet_keyboard_paths, "Missing large-screen digit keyboard definition")
+    for tablet_keyboard_path in tablet_keyboard_paths:
+        tablet_keyboard = xml(tablet_keyboard_path).find("keyboard")
+        require(tablet_keyboard is not None,
+                f"Missing large-screen keyboard node: {tablet_keyboard_path}")
+        tablet_body_ref = next((item for item in tablet_keyboard.findall("view")
+                                if item.get("type") == "body"), None)
+        require(tablet_body_ref is not None
+                and tablet_body_ref.get("layout") == "@layout/keyboard_non_prime_digit_body",
+                f"Large-screen digit keyboard must use the patched 5x4 body: {tablet_keyboard_path}")
+        tablet_mapping_refs = {
+            item.get("href") for item in tablet_body_ref.findall("include")
+        }
+        require({
+            "@xml/keymapping_body_digit",
+            "@xml/keymapping_body_digit_right_panel",
+            "@xml/keymapping_bottom_digit",
+        }.issubset(tablet_mapping_refs),
+            f"Large-screen digit page must load patched mappings: {tablet_keyboard_path}")
+        require("@xml/keymapping_bottom_digit_tablet" not in tablet_mapping_refs
+                and "@xml/keymapping_non_prime_digit_body_right_side" not in tablet_mapping_refs,
+                f"Large-screen page retains stock tablet key overrides: {tablet_keyboard_path}")
+
     digit_positions = {
         "@id/key_pos_back_to_prime": (0, 0),
         "@id/key_pos_digit_1": (0, 1),
@@ -351,20 +371,40 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
         "@id/key_pos_digit_0": (3, 2),
         "@id/key_pos_space": (3, 3),
     }
-    digit_views = {
-        item.get(ANDROID + "id"): item
-        for item in digit_grid
-        if item.get(ANDROID + "id")
-    }
-    require(set(digit_views) == set(digit_positions), "Digit keypad cells must match the reference exactly")
-    for view_id, (row, column) in digit_positions.items():
-        view = digit_views[view_id]
-        require(view.get(ANDROID + "layout_row") == str(row), f"Digit key is in the wrong row: {view_id}")
-        require(view.get(ANDROID + "layout_column") == str(column), f"Digit key is in the wrong column: {view_id}")
-    require(digit_views["@id/key_pos_ime_action"].get(ANDROID + "layout_rowSpan") == "2",
-            "Digit-page enter key must span the bottom two rows")
-    require(not any("softkey_holder_9key_left_panel" in str(node.attrib) for node in digit.iter()),
-            "Digit page must not retain the native arithmetic candidate list")
+    tablet_digit_layouts = sorted(
+        (decoded / "res").glob("layout-sw600dp*/keyboard_non_prime_digit_body.xml")
+    )
+    require(tablet_digit_layouts, "Missing large-screen digit layout resource variant")
+    for layout_path in (
+        decoded / "res/layout/keyboard_non_prime_digit_body.xml",
+        *tablet_digit_layouts,
+    ):
+        digit = xml(layout_path)
+        digit_grid = next((item for item in digit.iter() if item.tag == "GridLayout"), None)
+        require(digit_grid is not None, f"Digit keypad must use the reference grid: {layout_path}")
+        require(digit_grid.get(ANDROID + "columnCount") == "5",
+                f"Digit keypad must have five aligned columns: {layout_path}")
+        require(digit_grid.get(ANDROID + "rowCount") == "4",
+                f"Digit keypad must have four rows: {layout_path}")
+        require_float(digit_grid, "layout_weight", 1000.0,
+                      f"Digit grid must fill the keyboard body: {layout_path}")
+        digit_views = {
+            item.get(ANDROID + "id"): item
+            for item in digit_grid
+            if item.get(ANDROID + "id")
+        }
+        require(set(digit_views) == set(digit_positions),
+                f"Digit keypad cells must match the reference exactly: {layout_path}")
+        for view_id, (row, column) in digit_positions.items():
+            view = digit_views[view_id]
+            require(view.get(ANDROID + "layout_row") == str(row),
+                    f"Digit key is in the wrong row: {view_id}")
+            require(view.get(ANDROID + "layout_column") == str(column),
+                    f"Digit key is in the wrong column: {view_id}")
+        require(digit_views["@id/key_pos_ime_action"].get(ANDROID + "layout_rowSpan") == "2",
+                f"Digit-page enter key must span the bottom two rows: {layout_path}")
+        require(not any("softkey_holder_9key_left_panel" in str(node.attrib) for node in digit.iter()),
+                f"Digit page must not retain the native arithmetic candidate list: {layout_path}")
 
     digit_bottom = xml(decoded / "res/xml/keymapping_bottom_digit.xml")
     digit_bottom_map = {
@@ -410,7 +450,7 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
         ("@id/softkey_iphone_9key_digit_pinyin", "拼音", "SWITCH_KEYBOARD", "prime"),
         ("@id/softkey_iphone_9key_left_symbols", "#@" + chr(0xffe5), "SWITCH_KEYBOARD", "symbol"),
         ("@id/softkey_iphone_9key_digit_more", "更多", "SWITCH_KEYBOARD", "symbol"),
-        ("@id/softkey_iphone_9key_left_english", "ABC", "SWITCH_TO_NEXT_LANGUAGE", None),
+        ("@id/softkey_iphone_9key_left_english", "ABC", "SWITCH_LANGUAGE", "en"),
         ("@id/softkey_iphone_9key_digit_space", "空格", "SPACE", " "),
     )
     for key_id, label, keycode, data in expected_digit_actions:

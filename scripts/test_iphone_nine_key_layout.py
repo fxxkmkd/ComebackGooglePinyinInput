@@ -131,6 +131,23 @@ def main() -> int:
             '<mapping view_id="@id/key_pos_digit_right_symbol_3" key_id="@id/softkey_del" />'
             '</key_mapping></framework>\n',
         )
+        write(
+            decoded / "res/layout-sw600dp-v13/keyboard_non_prime_digit_body.xml",
+            '<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView '
+            'xmlns:android="http://schemas.android.com/apk/res/android">'
+            '<LinearLayout><include layout="@layout/keyboard_non_prime_digit_input_area" />'
+            '<include layout="@layout/keyboard_non_prime_bottom_digit" /></LinearLayout>'
+            '</com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView>\n',
+        )
+        write(
+            decoded / "res/xml-sw600dp-v13/keyboard_non_prime_digit.xml",
+            '<framework><keyboard><view layout="@layout/keyboard_non_prime_header_empty" type="header" />'
+            '<view layout="@layout/keyboard_non_prime_digit_body" type="body">'
+            '<include href="@xml/keymapping_body_digit" />'
+            '<include href="@xml/keymapping_bottom_digit_tablet" />'
+            '<include href="@xml/keymapping_non_prime_digit_body_right_side" />'
+            '</view></keyboard></framework>\n',
+        )
         symbol_rows = ''.join(
             '<LinearLayout>'
             + ''.join(
