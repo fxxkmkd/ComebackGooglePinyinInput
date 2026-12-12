@@ -140,8 +140,110 @@ def _make_prime_layout(decoded: Path) -> None:
   xmlns:android="http://schemas.android.com/apk/res/android">
     <include layout="@layout/keyboard_incognito_overlay_body" />
     <include layout="@layout/keyboard_iphone_9key_input_area" />
-    <include layout="@layout/keyboard_candidates_body_chinese_9key_inner" />
+    <include layout="@layout/keyboard_iphone_9key_candidates_body_inner" />
 </com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView>
+''')
+    _write_new(decoded, "res/layout/keyboard_iphone_9key_candidates_body_inner.xml", '''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/BodyInner.Candidates"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout style="@style/MoreCandidatesViewLeftColume">
+        <ImageView style="@style/MoreCandidatesSeparator.OnRight" />
+        <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView
+          android:id="@id/key_pos_function_key_on_candidates_view"
+          style="@style/SoftKeyFunctionOnMoreCandidatesView" />
+    </FrameLayout>
+    <include layout="@layout/keyboard_candidates_body_inner_pageable_candidates_panel" />
+    <include layout="@layout/keyboard_candidates_body_inner_9key_right_panel" />
+</LinearLayout>
+''')
+
+
+def _make_prime_header(decoded: Path) -> None:
+    _write_new(decoded, "res/layout/keyboard_iphone_9key_candidates_header_inner.xml", '''<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:weightSum="2.0"
+  style="@style/HeaderInner.Candidates"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.inputmethod.pinyin.HorizontalReadingTextCandidateHolderView
+      android:id="@id/softkey_holder_reading_text_candidates"
+      android:layout_width="fill_parent" android:layout_height="0.0dip"
+      android:layout_weight="1.0" style="@style/ReadingTextCandidateView"
+      default_sub_view_count="9" />
+    <FrameLayout android:layout_width="fill_parent" android:layout_height="0.0dip"
+      android:layout_weight="1.0">
+        <FrameLayout android:paddingLeft="?KeyboardInnerPadding"
+          android:paddingRight="?KeyboardInnerPadding"
+          android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.widget.FixedSizeCandidatesHolderView
+              android:id="@id/softkey_holder_fixed_candidates" style="@style/CandidateBar"
+              max_candidates_count="@integer/max_candidates_per_row"
+              candidate_background="@attr/BgCandidate"
+              last_column_candidate_background="@attr/BgCandidateLastColumn"
+              candidate_layout="@layout/softkey_candidate" deletable_label="…" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView
+              android:layout_gravity="right" android:id="@id/key_pos_show_more_candidates"
+              android:layout_width="wrap_content" android:layout_height="fill_parent">
+                <ImageView style="@style/SoftKeyCandidateBarShowMoreCandidateSeparator" />
+                <FrameLayout android:id="@id/host"
+                  style="@style/SoftKeyCandidateBarShowMoreCandidate" />
+            </com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView>
+            <FrameLayout android:tag="compat_clipboard_dismiss" android:visibility="gone"
+              android:clickable="true" android:focusable="true"
+              android:contentDescription="@string/clipboard_candidate_dismiss_content_description"
+              android:layout_gravity="right"
+              android:layout_width="@dimen/softkey_show_more_candidates_min_width"
+              android:layout_height="fill_parent"
+              android:minWidth="@dimen/softkey_show_more_candidates_min_width"
+              android:background="?BgShowMoreCandidatesButton" android:paddingLeft="1.0dip">
+                <TextView android:tag="compat_clipboard_dismiss_symbol"
+                  android:text="@string/clipboard_candidate_dismiss_symbol"
+                  android:textColor="?ColorLabelCandidate" android:textSize="24.0sp"
+                  android:gravity="center" android:layout_width="fill_parent"
+                  android:layout_height="fill_parent" />
+            </FrameLayout>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+''')
+    _write_new(decoded, "res/layout/keyboard_iphone_9key_header_chinese.xml", '''<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView style="@style/Header"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/keyboard_incognito_overlay_header" />
+    <FrameLayout android:tag="header-platform-native-layer"
+      android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <include layout="@layout/keyboard_prime_header_inner_chinese" />
+        <include layout="@layout/keyboard_iphone_9key_candidates_header_inner" />
+    </FrameLayout>
+    <com.google.android.inputmethod.pinyin.headerplatform.HeaderPlatformHostView
+      android:visibility="gone" android:layout_width="fill_parent"
+      android:layout_height="fill_parent" />
+</com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView>
+''')
+    _write_new(decoded, "res/xml/keymapping_iphone_header_reading_candidates.xml", '''<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keygroup_mapping group_view_id="@id/softkey_holder_reading_text_candidates">
+        <key key_id="@id/softkey_question_zh_left_panel" />
+        <key key_id="@id/softkey_exclamation_zh_left_panel" />
+        <key key_id="@id/softkey_ellipsis_zh_left_panel" />
+        <key key_id="@id/softkey_wave_zh_left_panel" />
+        <key key_id="@id/softkey_colon_zh_left_panel" />
+        <key key_id="@id/softkey_semicolon_zh_left_panel" />
+        <key key_id="@id/softkey_at" />
+        <key key_id="@id/softkey_slash" />
+        <key key_id="@id/softkey_quote" />
+        <key key_id="@id/softkey_percent" />
+    </keygroup_mapping>
+</framework>
+''')
+    _write_new(decoded, "res/xml/keymapping_iphone_candidates_body.xml", '''<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/keymapping_body_zh_cn_candidates" />
+    <key_mapping>
+        <mapping view_id="@id/key_pos_function_key_on_candidates_view" key_id="@id/softkey_turn_on_single_character_candidate" />
+    </key_mapping>
+    <key_mapping state="SINGLE_CHARACTER_CANDIDATE">
+        <mapping view_id="@id/key_pos_function_key_on_candidates_view" key_id="@id/softkey_turn_off_single_character_candidate" />
+    </key_mapping>
+</framework>
 ''')
 
 
@@ -334,7 +436,7 @@ def _make_prime_and_mode_softkeys(decoded: Path) -> list[str]:
         _softkey("softkey_iphone_symbols", "#@$", "SWITCH_KEYBOARD", "symbol"),
         _softkey("softkey_iphone_switch_en", "ABC", "SWITCH_TO_NEXT_LANGUAGE"),
         _softkey("softkey_iphone_back_pinyin", "拼音", "SWITCH_KEYBOARD", "prime"),
-        _softkey("softkey_iphone_back_abc", "ABC", "SWITCH_KEYBOARD", "prime"),
+        _softkey("softkey_iphone_back_abc", "ABC", "SWITCH_TO_NEXT_LANGUAGE"),
         _softkey("softkey_iphone_digit_more", "更多", "SWITCH_KEYBOARD", "symbol"),
         '''        <softkey id="@id/softkey_iphone_digit_punctuation" layout="@layout/softkey_label_medium_auto_centered"
             popup_timing="ON_GESTURE" multi_touch="false" content_description="标点">
@@ -355,6 +457,7 @@ def apply_iphone_keyboard_patches(decoded: Path) -> None:
     """Create iPhone-style main, numeric and two-page symbol keys for Chinese 9-key only."""
     names = _make_prime_and_mode_softkeys(decoded)
     _make_prime_layout(decoded)
+    _make_prime_header(decoded)
     _make_digit_layout(decoded)
     positions, symbol_softkeys = _make_symbol_layout(decoded)
     for page in (1, 2):
@@ -379,6 +482,9 @@ def apply_iphone_keyboard_patches(decoded: Path) -> None:
     _replace_once(prime, '            <include href="@xml/keymapping_body_zh_cn_pinyin_9key" />',
                   '            <include href="@xml/keymapping_body_zh_cn_pinyin_9key" />\n'
                   '            <include href="@xml/keymapping_iphone_9key_prime" />')
+    _replace_once(prime,
+                  '            <include href="@xml/keymapping_body_zh_cn_candidates_with_reading_text_candidates" />',
+                  '            <include href="@xml/keymapping_iphone_candidates_body" />')
     _write_new(decoded, "res/xml/keymapping_iphone_9key_prime.xml", '''<?xml version="1.0" encoding="utf-8"?>
 <framework>
     <key_mapping>

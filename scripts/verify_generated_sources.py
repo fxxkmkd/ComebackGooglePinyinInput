@@ -86,6 +86,13 @@ JOBS = [
         "classes": ["InlineAutofillCompat"],
     },
     {
+        "name": "horizontal-reading-candidates",
+        "generator": "generate_horizontal_reading_candidate_smali.py",
+        "sources": [PKG / "HorizontalReadingTextCandidateHolderView.java"],
+        "output_dir": OUT,
+        "classes": ["HorizontalReadingTextCandidateHolderView"],
+    },
+    {
         "name": "dictionary-patch",
         "generator": "generate_dictionary_patch_smali.py",
         "sources": [

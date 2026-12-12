@@ -25,6 +25,7 @@ COMPAT_CLASS_PREFIXES = (
     "FloatingKeyboardHandle",
     "AccessPointsOrder",
     "FloatingAccessPointHandler",
+    "HorizontalReadingTextCandidateHolderView",
 )
 FORMAL_APPLICATION_ID = "com.fxxkmkd.comebackgooglepinyininput"
 
@@ -537,11 +538,16 @@ def apply(
         "keyboard_zh_cn_stroke.xml",
     ):
         keyboard_xml = decoded / "res/xml" / name
+        header_layout = (
+            "keyboard_iphone_9key_header_chinese"
+            if name == "keyboard_zh_cn_pinyin_9key.xml"
+            else "keyboard_prime_header_chinese"
+        )
         replace_once(
             keyboard_xml,
             '        <view layout="@layout/keyboard_prime_header" scalable="false" type="header">\n'
             '            <softkeys href="@xml/softkeys_header_prime" />',
-            '        <view layout="@layout/keyboard_prime_header_chinese" scalable="false" type="header">\n'
+            f'        <view layout="@layout/{header_layout}" scalable="false" type="header">\n'
             '            <softkeys href="@xml/softkeys_header_prime" />\n'
             '            <softkeys href="@xml/softkeys_header_simplified_traditional_toggle" />',
         )
@@ -557,6 +563,13 @@ def apply(
             marker,
             marker + '\n            <include href="@xml/keymapping_header_simplified_traditional_toggle" />',
         )
+        if name == "keyboard_zh_cn_pinyin_9key.xml":
+            replace_once(
+                keyboard_xml,
+                '            <include href="@xml/keymapping_header_simplified_traditional_toggle" />',
+                '            <include href="@xml/keymapping_header_simplified_traditional_toggle" />\n'
+                '            <include href="@xml/keymapping_iphone_header_reading_candidates" />',
+            )
 
     # Complete the keyboard framework's header topology before adding features
     # such as clipboard and Inline Autofill. Every keyboard <view> must inflate

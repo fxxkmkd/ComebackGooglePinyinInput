@@ -30,9 +30,13 @@ def main() -> int:
         values.mkdir(parents=True)
         (xml / "keyboard_zh_cn_pinyin_9key.xml").write_text(
             '<framework>\n'
+            '        <view layout="@layout/keyboard_prime_header" type="header">\n'
+            '            <softkeys href="@xml/softkeys_header_prime" />\n'
+            '        </view>\n'
             '        <view layout="@layout/keyboard_9key_chinese_body" type="body">\n'
             '            <softkeys href="@xml/softkeys_function_zh" />\n'
             '            <include href="@xml/keymapping_body_zh_cn_pinyin_9key" />\n'
+            '            <include href="@xml/keymapping_body_zh_cn_candidates_with_reading_text_candidates" />\n'
             '        </view>\n'
             '</framework>',
             encoding="utf-8",
@@ -119,10 +123,45 @@ def main() -> int:
             node for node in mode_softkeys.iter("softkey")
             if node.attrib.get("id") == "@id/softkey_iphone_back_abc"
         )
-        require(any(action.attrib.get("keycode") == "SWITCH_KEYBOARD"
-                    and action.attrib.get("data") == "prime"
+        require(any(action.attrib.get("keycode") == "SWITCH_TO_NEXT_LANGUAGE"
                     for action in abc.findall("action")),
-                "the digit-page ABC key must switch back to the prime keyboard")
+                "the digit-page ABC key must switch to the next language")
+
+        candidate_header = resources / "layout/keyboard_iphone_9key_candidates_header_inner.xml"
+        header_text = candidate_header.read_text(encoding="utf-8")
+        require("HorizontalReadingTextCandidateHolderView" in header_text,
+                "the iPhone header must render the reading candidates horizontally")
+        require('default_sub_view_count="9"' in header_text,
+                "the iPhone reading strip must allocate nine candidate slots")
+        header_root = ET.parse(candidate_header).getroot()
+        require(sum(node.attrib.get("{http://schemas.android.com/apk/res/android}id")
+                    == "@id/softkey_holder_reading_text_candidates"
+                    for node in header_root.iter()) == 1,
+                "the header must contain exactly one reading-candidate holder")
+        candidate_body = resources / "layout/keyboard_iphone_9key_candidates_body_inner.xml"
+        body_text = candidate_body.read_text(encoding="utf-8")
+        require("softkey_holder_reading_text_candidates" not in body_text,
+                "the expanded candidate body must not duplicate the header reading holder")
+        require("key_pos_function_key_on_candidates_view" in body_text,
+                "the expanded candidate function key must remain available")
+        custom_header = resources / "layout/keyboard_iphone_9key_header_chinese.xml"
+        custom_header_text = custom_header.read_text(encoding="utf-8")
+        require("HeaderPlatformHostView" in custom_header_text,
+                "the iPhone header must preserve the Autofill Header host")
+        require("keyboard_prime_header_inner_chinese" in custom_header_text,
+                "the iPhone header must preserve the Chinese Header controls")
+        header_mapping = ET.parse(xml / "keymapping_iphone_header_reading_candidates.xml").getroot()
+        require(any(node.attrib.get("group_view_id")
+                    == "@id/softkey_holder_reading_text_candidates"
+                    for node in header_mapping.iter("keygroup_mapping")),
+                "the reading-candidate strip must keep its native candidate mapping")
+        body_mapping = ET.parse(xml / "keymapping_iphone_candidates_body.xml").getroot()
+        require(not any(node.attrib.get("group_view_id")
+                        == "@id/softkey_holder_reading_text_candidates"
+                        for node in body_mapping.iter("keygroup_mapping")),
+                "reading-candidate mapping must only target the header holder")
+        require("keymapping_iphone_candidates_body" in prime,
+                "expanded candidates must use the iPhone-specific non-duplicating mapping")
 
         layouts = {
             "prime": resources / "layout/keyboard_iphone_9key_input_area.xml",

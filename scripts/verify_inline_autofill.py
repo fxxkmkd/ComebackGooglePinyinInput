@@ -515,6 +515,7 @@ def verify_decoded(decoded: Path) -> None:
 
     platform_layouts = (
         "keyboard_prime_header.xml",
+        "keyboard_iphone_9key_header_chinese.xml",
         "keyboard_prime_header_no_deletable_label.xml",
         "keyboard_handwriting_header.xml",
         "keyboard_hard_header.xml",
