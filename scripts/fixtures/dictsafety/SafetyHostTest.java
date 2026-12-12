@@ -40,7 +40,20 @@ public final class SafetyHostTest {
         require(parsed.entries.get(0).count == 139, "weight survives");
 
         require(DictionarySafetySnapshot.parse("") == null, "empty text rejected");
-        require(DictionarySafetySnapshot.parse("GPISAFETY\t1\n5\n") == null, "missing entries rejected");
+        // A file that kept its bytes while the readable count fell is the shape that has to block a
+    // whole-file rewrite, so the answer must not collapse to false when a baseline exists.
+    require(DictionarySafetyPolicy.wordsLikelyStillOnDisk(0L, 1000L, 0, 0) == null,
+        "without a baseline the file size says nothing");
+    require(Boolean.TRUE.equals(DictionarySafetyPolicy.wordsLikelyStillOnDisk(1000L, 1000L, 0, 600)),
+        "an empty read over an unchanged file means the words are still there");
+    require(Boolean.TRUE.equals(DictionarySafetyPolicy.wordsLikelyStillOnDisk(1000L, 3000L, 100, 600)),
+        "a file three times larger than the readable count explains is still holding words");
+    require(Boolean.FALSE.equals(DictionarySafetyPolicy.wordsLikelyStillOnDisk(1000L, 1000L, 600, 600)),
+        "a shrinking file with a matching count is a real deletion");
+    require(Boolean.FALSE.equals(DictionarySafetyPolicy.wordsLikelyStillOnDisk(1000L, 1000L, 300, 600)),
+        "a file that shrank with the count is a real deletion");
+
+    require(DictionarySafetySnapshot.parse("GPISAFETY\t1\n5\n") == null, "missing entries rejected");
         require(DictionarySafetySnapshot.parse("GPISAFETY\t2\n5\n") == null, "unknown version rejected");
         require(DictionarySafetySnapshot.parse("GPISAFETY\t1\n2\n以撒\tyi sa\t1\n") == null,
                 "truncated snapshot rejected instead of half applied");
@@ -48,8 +61,8 @@ public final class SafetyHostTest {
                 "single-character entry rejected");
         require(DictionarySafetySnapshot.parse("GPISAFETY\t1\n1\n以撒\tyi sa\t1\n以撒\tyi sa\t2\n") == null,
                 "duplicate key rejected");
-        // 墓碑条目（权重 0 或负）不能整份作废快照。2.1.11 修的就是这个：
-        // 曾经只要快照里混进一条权重 0，整份 parse 返回 null，写入被静默丢弃。
+        // A tombstone row must not void the whole snapshot: a single zero weight used to make
+        // parse return null, which silently dropped the write.
         require(DictionarySafetySnapshot.parse("GPISAFETY\t1\n1\n以撒\tyi sa\t0\n") == null,
                 "a snapshot holding only a tombstone is rejected");
         require(DictionarySafetySnapshot.parse("GPISAFETY\t1\n1\n以撒\tyi sa\t-3\n") == null,
@@ -65,16 +78,28 @@ public final class SafetyHostTest {
         String backup = "\ufeff" + "# User dictionary for Google Pinyin Input\n"
                 + "妈妈\t100\tma ma\n"
                 + "你好\t102\tni hao\n"
-                + "妈妈\t100\tma ma\n"
+                + "妈妈\t999\tma ma\n"
                 + "我\t9\tx\n"
                 + "坏行没有制表符\n";
-        java.util.List<DictionaryBackupText.Entry> imported =
-                DictionaryBackupText.parse(toUtf16(backup));
-        require(imported.size() == 2, "comment, duplicate and malformed lines are skipped");
+        DictionaryBackupText.Parsed parsedBackup =
+                DictionaryBackupText.parseWithCounts(toUtf16(backup));
+        java.util.List<DictionaryBackupText.Entry> imported = parsedBackup.entries;
+        require(imported.size() == 3, "comment, duplicate and malformed lines are skipped");
         require("妈妈".equals(imported.get(0).phrase), "phrase survives");
         require("ma ma".equals(imported.get(0).code), "code survives");
-        require(imported.get(0).count == 100, "weight survives");
+        require(imported.get(0).count == 100, "the first duplicate wins and keeps its weight");
         require(imported.get(1).count == 102, "second weight survives");
+        require("我".equals(imported.get(2).phrase), "a single character is restored, not dropped");
+        require(parsedBackup.skippedCount == 2,
+                "a dropped duplicate and a malformed row are counted");
+        String supplementary = "\ufeff" + "\ud842\udfb7\t50\tji\n" + "妈妈\t100\tma ma\n";
+        DictionaryBackupText.Parsed parsedSupplementary =
+                DictionaryBackupText.parseWithCounts(toUtf16(supplementary));
+        require(parsedSupplementary.entries.size() == 2,
+                "a supplementary-plane character is restored like any other entry");
+        require("\ud842\udfb7".equals(parsedSupplementary.entries.get(0).phrase),
+                "the supplementary-plane character keeps its phrase");
+        require(parsedSupplementary.skippedCount == 0, "nothing is dropped");
         System.out.println("Dictionary safety host test passed");
     }
 }

@@ -134,11 +134,11 @@ public final class DictionarySafetyGuard {
      * The last few sizes the Chinese dictionary had at save boundaries, oldest first, as a single
      * line the status page can show. Empty when nothing has been recorded yet.
      */
-    public static String recentSaveSizes(Context context) {
+    public static String recentSaveSizes(Context context, DictionarySafetyKind kind) {
         if (context == null) return "";
         Context app = context.getApplicationContext();
         if (app == null) app = context;
-        String journal = new DictionarySafetyStore(app, DictionarySafetyKind.CHINESE)
+        String journal = new DictionarySafetyStore(app, kind)
                 .preferences().getString(DictionarySafetyStore.KEY_SAVE_JOURNAL, "");
         if (journal.isEmpty()) return "";
         String[] parts = journal.split(";");
@@ -241,6 +241,12 @@ public final class DictionarySafetyGuard {
         Object factory = engineFactory(context, kind);
         if (factory == null) {
             record(store, "引擎尚未就绪，本次跳过");
+            return;
+        }
+        if (!kind.entryCounts) {
+            // The factory does not list this file's entries, so only the bytes can be watched.
+            capture(context, store, kind, factory, -1, 0);
+            store.rotate(true);
             return;
         }
         int readable = readableCount(context, factory);
@@ -349,12 +355,35 @@ public final class DictionarySafetyGuard {
         return false;
     }
 
+    /**
+     * True when the engine's view of the dictionary collapsed while the file still holds the words.
+     *
+     * <p>Every writer goes through that view: it is what prepare reads and what persist writes back.
+     * A caller about to replace the file therefore has to know that writing would drop everything
+     * the view cannot see, which is a loss the file copies can only fix afterwards.
+     */
+    public static boolean looksCollapsed(Context context, DictionarySafetyKind kind) {
+        if (context == null) return false;
+        Context app = context.getApplicationContext();
+        if (app == null) app = context;
+        Object factory = engineFactory(app, kind);
+        if (factory == null) return false;
+        int readable = readableCount(app, factory);
+        if (readable < 0) return false;
+        SharedPreferences preferences = new DictionarySafetyStore(app, kind).preferences();
+        int known = preferences.getInt(DictionarySafetyStore.KEY_KNOWN_COUNT, 0);
+        if (!DictionarySafetyPolicy.isCollapsed(readable, known)) return false;
+        return Boolean.TRUE.equals(
+                entriesCouldStillBeOnDisk(app, kind, preferences, readable, known));
+    }
+
     /** Drops the file baseline and copies, used when the user deliberately clears the dictionary. */
     public static void forget(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
         if (app == null) app = context;
-        for (DictionarySafetyKind kind : DictionarySafetyKind.values()) {
+        // The clear action only empties the pinyin dictionary; the English copies stay usable.
+        for (DictionarySafetyKind kind : new DictionarySafetyKind[] {DictionarySafetyKind.CHINESE}) {
             DictionarySafetyStore store = new DictionarySafetyStore(app, kind);
             new DictionaryFileSnapshot(app, kind).forget();
             store.preferences().edit()
@@ -375,29 +404,22 @@ public final class DictionarySafetyGuard {
      */
     private static Boolean entriesCouldStillBeOnDisk(Context context, DictionarySafetyKind kind,
             SharedPreferences preferences, int readable, int known) {
-        long recordedSize = preferences.getLong(DictionarySafetyStore.KEY_KNOWN_FILE_SIZE, 0L);
-        long currentSize = DictionarySafetyStore.mainDictionarySize(context, kind);
-        if (recordedSize <= 0L || currentSize <= 0L) return null;
-        if (readable <= 0) {
-            // The engine returning nothing while the file is still on disk at full size is the
-            // case most worth guarding. Calling it a real deletion gives up the recovery and lets
-            // one empty read become permanent loss.
-            return currentSize > 0L ? Boolean.TRUE : Boolean.FALSE;
-        }
-        long expected = recordedSize * readable / known;
-        return Boolean.valueOf(currentSize > expected * 2L);
+        return DictionarySafetyPolicy.wordsLikelyStillOnDisk(
+                preferences.getLong(DictionarySafetyStore.KEY_KNOWN_FILE_SIZE, 0L),
+                DictionarySafetyStore.mainDictionarySize(context, kind), readable, known);
     }
 
     /** Writes a snapshot of a dictionary that currently reads as healthy. */
     private static void capture(Context context, DictionarySafetyStore store,
             DictionarySafetyKind kind, Object factory,
             int readable, int known) {
-        if (kind == DictionarySafetyKind.ENGLISH) {
-            // English entries live in the personal dictionary, which the accessor used for entry
-            // lists does not expose, so this snapshot would always come back empty and leave the
-            // same note on every check. The file copy is the protection English can have.
-            return;
-        }
+        // Every kind records its file size, which is what looksCollapsed needs before anything
+        // can be compared; only the Chinese dictionary also stores an entry snapshot.
+        store.preferences().edit()
+                .putLong(DictionarySafetyStore.KEY_KNOWN_FILE_SIZE,
+                        DictionarySafetyStore.mainDictionarySize(context, kind))
+                .apply();
+        if (kind != DictionarySafetyKind.CHINESE) return;
         if (!DictionarySafetyPolicy.acceptsSnapshot(readable, known)) return;
         List<DictionarySafetySnapshot.Entry> entries = entries(store, context, factory);
         if (entries == null || entries.isEmpty()) {
@@ -406,10 +428,6 @@ public final class DictionarySafetyGuard {
         }
         DictionarySafetySnapshot snapshot = DictionarySafetySnapshot.of(readable, entries);
         List<DictionarySafetyStore.StoredSnapshot> stored = store.snapshots();
-        store.preferences().edit()
-                .putLong(DictionarySafetyStore.KEY_KNOWN_FILE_SIZE,
-                        DictionarySafetyStore.mainDictionarySize(context, kind))
-                .apply();
         if (!stored.isEmpty() && DictionarySafetyStore.fingerprint(stored.get(0).snapshot)
                 == DictionarySafetyStore.fingerprint(snapshot)) {
             return;

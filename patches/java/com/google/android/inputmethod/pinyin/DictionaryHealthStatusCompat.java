@@ -12,14 +12,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import com.google.android.apps.inputmethod.libs.hmm.AbstractHmmEngineFactory;
 import com.google.android.inputmethod.pinyin.dictsafety.DictionarySafetyGuard;
+import com.google.android.inputmethod.pinyin.dictsafety.DictionarySafetyKind;
 import com.google.android.inputmethod.pinyin.rimesync.GoogleNativeDictionaryBridge;
 
 /** On-demand metadata/readability inspection. Never exports or modifies dictionary entries. */
 public final class DictionaryHealthStatusCompat {
 
-    /** English learning lives in the personal dictionary; the engine never creates a
-     *  {@code user_dict_3_3_english} file, so pointing at that one always reads zero. */
-    private static final String ENGLISH_DICTIONARY = "personal/Personal.en.dict";
+    /** The English user dictionary shares the engine's file layout, but has its own factory (agb)
+     *  and its own file, so its size and record count have to be read separately. */
+    private static final String ENGLISH_DICTIONARY = "user_dict_3_3_english";
     public interface Callback { void onLoaded(String summary); }
     public interface SnapshotCallback { void onLoaded(Snapshot snapshot); }
     public static final int HEALTH_OK = 0;
@@ -94,17 +95,20 @@ public final class DictionaryHealthStatusCompat {
             if (lock == null) throw new IllegalStateException("dictionary lock unavailable");
             synchronized (lock) {
                 FileStats zh = files(context, "user_dict_3_3");
-                FileStats en = files(new File(context.getFilesDir(), ENGLISH_DICTIONARY));
+                FileStats en = files(context, ENGLISH_DICTIONARY);
                 boolean zhReadable = nativeReadable(context, "bdt");
                 boolean enReadable = nativeReadable(context, "agb");
                 int entries = entryCount(context, "bdt");
+                // A missing English dictionary is an empty one; a file the engine cannot list is
+                // unknown, not zero.
+                int englishEntries = en.main ? entryCount(context, "agb") : (enReadable ? -1 : 0);
                 SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
                 int previousEntries = prefs.getInt(LAST_CHINESE_ENTRIES, 0);
                 boolean shrunk = entries >= 0 && previousEntries > 0 && entries * 2 < previousEntries;
                 int status = HEALTH_OK;
                 String summary = "中文词库可读取，英文词库可读取";
                 String repairNote = DictionarySafetyGuard.lastRepairNote(context);
-                if (!zhReadable || !enReadable) {
+                if (!zhReadable) {
                     status = HEALTH_ERROR;
                     summary = "词库检查未完成，请稍后重试";
                 } else if (!repairNote.isEmpty()) {
@@ -129,6 +133,8 @@ public final class DictionaryHealthStatusCompat {
                 details.append("\n中文词条：")
                         .append(entries >= 0 ? entries + " 条" : "暂时无法统计")
                         .append(previousEntries > 0 ? "（此前最高 " + previousEntries + " 条）" : "");
+                details.append("\n英文词条：")
+                        .append(englishEntries >= 0 ? englishEntries + " 条" : "暂时无法统计");
                 details.append("\n中文文件：").append(describeMain(zh))
                         .append("\n英文文件：").append(describeMain(en));
                 details.append("\n上次保存副本：中文 ").append(describeBackup(zh))
@@ -140,9 +146,15 @@ public final class DictionaryHealthStatusCompat {
                 if (!repairNote.isEmpty()) {
                     details.append("\n自动恢复：").append(repairNote);
                 }
-                String saveSizes = DictionarySafetyGuard.recentSaveSizes(context);
-                if (!saveSizes.isEmpty()) {
-                    details.append("\n最近几次保存时的大小：").append(saveSizes);
+                String chineseSizes = DictionarySafetyGuard.recentSaveSizes(
+                        context, DictionarySafetyKind.CHINESE);
+                String englishSizes = DictionarySafetyGuard.recentSaveSizes(
+                        context, DictionarySafetyKind.ENGLISH_USER);
+                if (!chineseSizes.isEmpty() || !englishSizes.isEmpty()) {
+                    details.append("\n最近几次保存时的大小：中文 ")
+                            .append(chineseSizes.isEmpty() ? "无样本" : chineseSizes)
+                            .append("，英文 ")
+                            .append(englishSizes.isEmpty() ? "无样本" : englishSizes);
                 }
                 long modified = Math.max(zh.modified, en.modified);
                 if (modified > 0L) {

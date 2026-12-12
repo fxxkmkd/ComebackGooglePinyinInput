@@ -62,6 +62,23 @@ public final class RimeUserDbSnapshotTest {
     if (!condition) throw new AssertionError(message);
   }
 
+  private static java.util.Set<String> valuesOf(FakeFactory factory) {
+    java.util.Set<String> values = new java.util.HashSet<String>();
+    for (Entry entry : factory.dictionary.durable) values.add(entry.value);
+    return values;
+  }
+
+  private static java.util.Set<String> setOf(String... values) {
+    return new java.util.HashSet<String>(java.util.Arrays.asList(values));
+  }
+
+  private static byte[] utf16Backup(String text) throws Exception {
+    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+    out.write(new byte[] {(byte) 0xFF, (byte) 0xFE});
+    out.write(text.getBytes("UTF-16LE"));
+    return out.toByteArray();
+  }
+
   private static MutableDictionaryAccessorInterface.Entry nativeEntry(
       String[] tokens, String phrase, int count) {
     int[] languageIds = new int[tokens.length];
@@ -70,7 +87,17 @@ public final class RimeUserDbSnapshotTest {
         tokens, languageIds, phrase, count, false, true, 0);
   }
 
-  private static final class FakeContext extends Context {}
+  private static final class FakeContext extends Context {
+    private final java.io.File dir;
+
+    FakeContext() throws java.io.IOException {
+      dir = java.nio.file.Files.createTempDirectory("dict-fixture").toFile();
+    }
+
+    @Override public java.io.File getFileStreamPath(String name) {
+      return new java.io.File(dir, name);
+    }
+  }
 
   private static final class FakeFactory extends AbstractHmmEngineFactory {
     final FakeDictionary dictionary;
@@ -101,6 +128,7 @@ public final class RimeUserDbSnapshotTest {
     int insertAttempts;
     boolean dropLastOnPersist;
     boolean persisted;
+    int weightDelta;
 
     FakeDictionary(List<Entry> entries, int reportedCount) {
       durable = new ArrayList<Entry>(entries);
@@ -142,7 +170,18 @@ public final class RimeUserDbSnapshotTest {
     }
 
     @Override public boolean persist(String path) {
-      durable = new ArrayList<Entry>(staged);
+      // A dictionary that was never prepared still has to be writable: creating one on a
+      // fresh install persists the empty view the accessor loaded.
+      durable = new ArrayList<Entry>(staged == null ? loaded : staged);
+      if (weightDelta != 0) {
+        List<Entry> rewritten = new ArrayList<Entry>(durable.size());
+        for (Entry entry : durable) {
+          rewritten.add(new Entry(entry.tokens, entry.languageIds, entry.value,
+              entry.count + weightDelta, entry.isModified, entry.isNormalizedToken,
+              entry.tokenExpansionType));
+        }
+        durable = rewritten;
+      }
       if (dropLastOnPersist && !durable.isEmpty()) {
         durable.remove(durable.size() - 1);
       }
@@ -579,6 +618,127 @@ public final class RimeUserDbSnapshotTest {
             && RimeSyncSessionPlan.isCollapsed(3, 0)
             && !RimeSyncSessionPlan.isCollapsed(0, 0),
         "a Google read below half of the committed baseline must not be trusted");
+
+    // Backups written by other builds carry rows this one cannot store, and rows that differ only
+    // by code case or inner whitespace. Planning drops and counts both, because handing two
+    // spellings of one entry to prepare aborts the whole import.
+    byte[] backup = utf16Backup("# backup\n"
+        + "妈妈\t100\tma ma\n"
+        + "妈妈\t100\tMA  MA\n"
+        + "\ud842\udfb7\t50\tji\n"
+        + "你好\t102\tni hao\n"
+        + "坏行\n");
+    GoogleNativeDictionaryBridge.ImportPlan plan =
+        GoogleNativeDictionaryBridge.planBackupImport(backup);
+    require(plan.changes.size() == 3, "distinct entries survive planning");
+    require(plan.skippedCount == 2, "a duplicate spelling and a bad row are counted");
+    java.util.Map<String, Integer> counts = new java.util.HashMap<String, Integer>();
+    for (GoogleNativeDictionaryBridge.Change change : plan.changes) {
+      counts.put(change.phrase, Integer.valueOf(change.count));
+    }
+    require(counts.get("妈妈").intValue() == 100, "the restored weight is the backup's weight");
+    require(counts.get("你好").intValue() == 102, "the second weight survives planning");
+    require(counts.get("\ud842\udfb7").intValue() == 50,
+        "a supplementary-plane single character keeps its weight");
+
+    // \N is a language marker, not data: the engine uses it for words that are not pinyin.
+    // A code has to read back the way it was written, otherwise verification fails after the
+    // batch is already on disk.
+    byte[] english = utf16Backup("# backup\n"
+        + "bilibili\t1\t\\0 b i l i b i l i\n"
+        + "IQ\t7\t\\0 i q\n"
+        + "嗯\t9\t\\0 a \\0 b\n"
+        + "啊\t8\t\\16 a\n"
+        + "哦\t6\t\\00 a\n"
+        + "吧\t5\ta b \\0\n"
+        + "呀\t4\t\\0\n");
+    GoogleNativeDictionaryBridge.ImportPlan englishPlan =
+        GoogleNativeDictionaryBridge.planBackupImport(english);
+    java.util.Map<String, String> codes = new java.util.HashMap<String, String>();
+    for (GoogleNativeDictionaryBridge.Change change : englishPlan.changes) {
+      codes.put(change.phrase, change.code);
+    }
+    require("\\0 b i l i b i l i".equals(codes.get("bilibili")),
+        "a non-pinyin code keeps its language marker");
+    require("\\0 i q".equals(codes.get("IQ")),
+        "every token of a non-pinyin code carries the marker");
+    require("\\0 a b".equals(codes.get("嗯")),
+        "a repeated marker is folded instead of spelling the code two ways");
+    require("a".equals(codes.get("啊")), "an explicit pinyin marker is redundant and dropped");
+    require("\\0 a".equals(codes.get("哦")), "leading zeros in a marker are folded");
+    require("a b".equals(codes.get("吧")), "a marker with no token behind it is dropped");
+    require(!codes.containsKey("呀"), "a code with no token at all is not plannable");
+    require(englishPlan.skippedCount == 1, "only the empty code is skipped");
+
+    // Restoring a backup is the only writer that handles single characters, a code with a language
+    // marker and a weight the engine rewrites, so it needs its own coverage: the sync entry points
+    // above never reach applyRestore.
+    byte[] restoreBackup = utf16Backup("# backup\n"
+        + "妈妈\t100\tma ma\n"
+        + "我\t9\two\n"
+        + "bilibili\t3\t\\0 b i l i b i l i\n");
+    GoogleNativeDictionaryBridge.ImportPlan restorePlan =
+        GoogleNativeDictionaryBridge.planBackupImport(restoreBackup);
+    require(restorePlan.changes.size() == 3, "the restore plans every row");
+    FakeFactory restoreFactory = new FakeFactory(new java.util.ArrayList<Entry>(), 0);
+    restoreFactory.dictionary.weightDelta = -1;
+    GoogleNativeDictionaryBridge.Result restored =
+        GoogleNativeDictionaryBridge.applyRestore(
+            new FakeContext(), restoreFactory, restorePlan.changes);
+    require(restored.persisted, "the restore publishes its batch");
+    require(restored.restoredCount == 3, "every planned entry is counted as restored");
+    require(restored.weightAdjustedCount == 3,
+        "a rewritten weight is recorded instead of failing the batch");
+    java.util.Set<String> restoredValues = new java.util.HashSet<String>();
+    for (Entry entry : restoreFactory.dictionary.durable) {
+      restoredValues.add(entry.value);
+      if (!"bilibili".equals(entry.value)) continue;
+      for (int languageId : entry.languageIds) {
+        require(languageId == 0, "a non-pinyin code keeps language id zero on every token");
+      }
+      require(entry.languageIds.length == 8, "every token of the code reaches the dictionary");
+    }
+    require(restoredValues.contains("妈妈") && restoredValues.contains("bilibili"),
+        "pinyin and non-pinyin rows both reach the dictionary");
+    require(restoredValues.contains("我"), "a single character is written, not dropped");
+    GoogleNativeDictionaryBridge.Result restoredAgain =
+        GoogleNativeDictionaryBridge.applyRestore(
+            new FakeContext(), restoreFactory, restorePlan.changes);
+    require(!restoredAgain.persisted && restoredAgain.existingCount == 3,
+        "importing the same backup twice writes nothing the second time");
+    require(restoredAgain.restoredCount == 3,
+        "entries that already exist still count as imported");
+
+    // The engine reads pinyin words from one dictionary and everything else from another, so a
+    // restore has to write each row where its own input path will find it.
+    byte[] splitBackup = utf16Backup("# backup\n"
+        + "妈妈\t100\tma ma\n"
+        + "bilibili\t3\t\\0 b i l i b i l i\n"
+        + "嗯\t9\t\\0 a \\0 b\n");
+    FakeFactory chineseDictionary = new FakeFactory(new java.util.ArrayList<Entry>(), 0);
+    FakeFactory englishDictionary = new FakeFactory(new java.util.ArrayList<Entry>(), 0);
+    GoogleNativeDictionaryBridge.ImportResult split = GoogleNativeDictionaryBridge.importBackup(
+        new FakeContext(), chineseDictionary, englishDictionary, splitBackup);
+    require(split.importedCount == 3, "every split row is reported as imported");
+    require(valuesOf(chineseDictionary).equals(setOf("妈妈")),
+        "a pinyin row stays in the pinyin dictionary");
+    require(valuesOf(englishDictionary).equals(setOf("bilibili", "嗯")),
+        "a row whose every token is marked non-pinyin goes to the English dictionary");
+    FakeFactory chineseOnly = new FakeFactory(new java.util.ArrayList<Entry>(), 0);
+    GoogleNativeDictionaryBridge.ImportResult noEnglish =
+        GoogleNativeDictionaryBridge.importBackup(new FakeContext(), chineseOnly, splitBackup);
+    require(noEnglish.importedCount == 1 && noEnglish.unsupportedCount == 2,
+        "without an English dictionary the non-pinyin rows are skipped and counted");
+    require(valuesOf(chineseOnly).equals(setOf("妈妈")),
+        "a skipped non-pinyin row is not written into the pinyin dictionary");
+    byte[] mixedBackup = utf16Backup("# backup\niPhone手机\t4\t\\0 i p h o n e \\16 shou ji\n");
+    FakeFactory mixedChinese = new FakeFactory(new java.util.ArrayList<Entry>(), 0);
+    FakeFactory mixedEnglish = new FakeFactory(new java.util.ArrayList<Entry>(), 0);
+    GoogleNativeDictionaryBridge.importBackup(
+        new FakeContext(), mixedChinese, mixedEnglish, mixedBackup);
+    require(valuesOf(mixedChinese).equals(setOf("iPhone手机")),
+        "a row that mixes pinyin and non-pinyin tokens keeps to the pinyin dictionary");
+    require(valuesOf(mixedEnglish).isEmpty(), "a mixed row does not go to the English dictionary");
   }
 }
 '''

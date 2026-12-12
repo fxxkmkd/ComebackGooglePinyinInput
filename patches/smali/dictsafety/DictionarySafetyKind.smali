@@ -20,11 +20,15 @@
 
 .field public static final enum ENGLISH:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
+.field public static final enum ENGLISH_USER:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
+
 
 # instance fields
 .field public final directoryName:Ljava/lang/String;
 
 .field public final engineFactoryClass:Ljava/lang/String;
+
+.field public final entryCounts:Z
 
 .field public final fileName:Ljava/lang/String;
 
@@ -36,7 +40,7 @@
     .locals 3
 
     .line 7
-    const/4 v0, 0x2
+    const/4 v0, 0x3
 
     new-array v0, v0, [Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
@@ -46,9 +50,15 @@
 
     aput-object v1, v0, v2
 
-    sget-object v1, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->ENGLISH:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
+    sget-object v1, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->ENGLISH_USER:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
     const/4 v2, 0x1
+
+    aput-object v1, v0, v2
+
+    sget-object v1, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->ENGLISH:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
+
+    const/4 v2, 0x2
 
     aput-object v1, v0, v2
 
@@ -56,14 +66,14 @@
 .end method
 
 .method static constructor <clinit>()V
-    .locals 8
+    .locals 10
 
     .line 9
     new-instance v0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
-    const-string v5, "dictionary-safety"
-
     const-string v6, "dictionary_safety"
+
+    const/4 v7, 0x1
 
     const-string v1, "CHINESE"
 
@@ -73,28 +83,53 @@
 
     const-string v4, "user_dict_3_3"
 
-    invoke-direct/range {v0 .. v6}, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;-><init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v5, "dictionary-safety"
+
+    invoke-direct/range {v0 .. v7}, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;-><init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
 
     sput-object v0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->CHINESE:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
     .line 12
     new-instance v1, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
-    const-string v6, "dictionary-safety-en"
+    const-string v7, "dictionary_safety_en_user"
 
-    const-string v7, "dictionary_safety_en"
+    const/4 v8, 0x1
 
-    const-string v2, "ENGLISH"
+    const-string v2, "ENGLISH_USER"
 
     const/4 v3, 0x1
 
     const-string v4, "agb"
 
-    const-string v5, "personal/Personal.en.dict"
+    const-string v5, "user_dict_3_3_english"
 
-    invoke-direct/range {v1 .. v7}, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;-><init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    const-string v6, "dictionary-safety-en-user"
 
-    sput-object v1, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->ENGLISH:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
+    invoke-direct/range {v1 .. v8}, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;-><init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+
+    sput-object v1, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->ENGLISH_USER:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
+
+    .line 17
+    new-instance v2, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
+
+    const-string v8, "dictionary_safety_en"
+
+    const/4 v9, 0x0
+
+    const-string v3, "ENGLISH"
+
+    const/4 v4, 0x2
+
+    const-string v5, "agb"
+
+    const-string v6, "personal/Personal.en.dict"
+
+    const-string v7, "dictionary-safety-en"
+
+    invoke-direct/range {v2 .. v9}, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;-><init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+
+    sput-object v2, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->ENGLISH:Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
 
     .line 7
     invoke-static {}, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->$values()[Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;
@@ -106,7 +141,7 @@
     return-void
 .end method
 
-.method private constructor <init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+.method private constructor <init>(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
     .locals 0
     .annotation system Ldalvik/annotation/Signature;
         value = {
@@ -115,26 +150,29 @@
             "Ljava/lang/String;",
             "Ljava/lang/String;",
             "Ljava/lang/String;",
-            ")V"
+            "Z)V"
         }
     .end annotation
 
-    .line 24
+    .line 32
     invoke-direct {p0, p1, p2}, Ljava/lang/Enum;-><init>(Ljava/lang/String;I)V
 
-    .line 25
+    .line 33
     iput-object p3, p0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->engineFactoryClass:Ljava/lang/String;
 
-    .line 26
+    .line 34
     iput-object p4, p0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->fileName:Ljava/lang/String;
 
-    .line 27
+    .line 35
     iput-object p5, p0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->directoryName:Ljava/lang/String;
 
-    .line 28
+    .line 36
     iput-object p6, p0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->preferencesName:Ljava/lang/String;
 
-    .line 29
+    .line 37
+    iput-boolean p7, p0, Lcom/google/android/inputmethod/pinyin/dictsafety/DictionarySafetyKind;->entryCounts:Z
+
+    .line 38
     return-void
 .end method
 
