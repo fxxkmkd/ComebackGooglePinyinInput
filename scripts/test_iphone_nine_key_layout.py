@@ -74,9 +74,46 @@ def main() -> int:
             '</keyboard_group></ime></framework>\n',
         )
         write(
+            decoded / "res/xml/keyboard_non_prime_digit.xml",
+            '<framework><keyboard><view layout="@layout/keyboard_non_prime_header_empty" type="header" />'
+            '<view layout="@layout/keyboard_non_prime_digit_body" type="body">'
+            '<include href="@xml/keymapping_body_digit_left_panel" />'
+            '<include href="@xml/keymapping_body_digit_right_panel" />'
+            '<include href="@xml/keymapping_body_digit" />'
+            '<include href="@xml/keymapping_bottom_digit" />'
+            '</view></keyboard></framework>\n',
+        )
+        digit_keys = "\n".join(
+            f'<mapping view_id="@id/key_pos_digit_{digit}" key_id="@id/softkey_digit_{digit}" />'
+            for digit in range(1, 10)
+        )
+        write(
+            decoded / "res/xml/keymapping_body_digit.xml",
+            f'<framework><key_mapping>{digit_keys}</key_mapping></framework>\n',
+        )
+        write(
+            decoded / "res/xml/keymapping_bottom_digit.xml",
+            '<framework><include href="@xml/keymapping_bottom_non_prime_main_category_holder" />'
+            '<key_mapping><mapping view_id="@id/key_pos_space" key_id="@id/softkey_space_digit_0" />'
+            '</key_mapping><include href="@xml/keymapping_function_ime_action_non_prime" />'
+            '</framework>\n',
+        )
+        write(
+            decoded / "res/xml/softkeys_non_prime_category.xml",
+            '<framework><softkeys><softkey id="@id/softkey_non_prime_main_category_emoji">'
+            '<action type="PRESS" keycode="SWITCH_KEYBOARD" data="smiley" />'
+            '</softkey></softkeys></framework>\n',
+        )
+        write(
             decoded / "res/layout/keyboard_non_prime_digit_body.xml",
             '<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView '
             'xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '  <LinearLayout style="@style/NonPrimeBodyInner">\n'
+            '    <FrameLayout style="@style/InputArea">\n'
+            '      <com.google.android.apps.inputmethod.libs.framework.keyboard.widget.ReadingTextCandidateHolderView android:id="@id/softkey_holder_9key_left_panel" />\n'
+            '    </FrameLayout>\n'
+            '    <include layout="@layout/keyboard_non_prime_bottom_digit" />\n'
+            '  </LinearLayout>\n'
             '  <FrameLayout style="@style/T9KeyboardRightPanel">\n'
             '    <LinearLayout style="@style/Linear.Vertical">\n'
             '      <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_right_symbol_1" />\n'
@@ -259,6 +296,28 @@ def main() -> int:
         decoded_keys = decoded_keys.replace('value="#@￥"', 'value="\\#@¥"')
         function_keys.write_text(decoded_keys, encoding="utf-8", newline="\n")
         verify(decoded)
+
+        # A similar-looking non-prime action can route the 9-key control back
+        # to the digit page. Require the direct symbol keyboard action.
+        wrong_symbol_action = decoded / "res/xml/softkeys_function.xml"
+        correct_symbol_action = wrong_symbol_action.read_text(encoding="utf-8")
+        wrong_symbol_action.write_text(
+            correct_symbol_action.replace(
+                'id="@id/softkey_iphone_9key_left_symbols" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/symbol_keyboard_key_content_desc">\n'
+                '      <action type="PRESS" keycode="SWITCH_KEYBOARD" data="symbol" />',
+                'id="@id/softkey_iphone_9key_left_symbols" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/symbol_keyboard_key_content_desc">\n'
+                '      <action type="PRESS" keycode="SWITCH_TO_NON_PRIME_KEYBOARD" data="symbol" />',
+            ),
+            encoding="utf-8",
+            newline="\n",
+        )
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a #@$ action that can open the digit page")
+        wrong_symbol_action.write_text(correct_symbol_action, encoding="utf-8", newline="\n")
 
         # The pinned source has a keygroup_mapping but no direct mappings for
         # the custom grid IDs. The patch must add each intended mapping once.

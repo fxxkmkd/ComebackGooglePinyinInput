@@ -173,7 +173,7 @@ def verify(decoded: Path) -> None:
     definitions = {item.get("id"): item for item in functions.findall(".//softkey")}
     expected_keys = (
         ("@id/softkey_iphone_9key_left_number", "123", "SWITCH_KEYBOARD", "digit"),
-        ("@id/softkey_iphone_9key_left_symbols", "#@" + chr(0xffe5), "SWITCH_TO_NON_PRIME_KEYBOARD", "symbol"),
+        ("@id/softkey_iphone_9key_left_symbols", "#@" + chr(0xffe5), "SWITCH_KEYBOARD", "symbol"),
         ("@id/softkey_iphone_9key_left_english", "ABC", "SWITCH_TO_NEXT_LANGUAGE", None),
     )
     for key_id, label, keycode, data in expected_keys:
@@ -288,6 +288,9 @@ def verify(decoded: Path) -> None:
         ("softkey_iphone_9key_left_english", "0x7f0f06f1"),
         ("softkey_iphone_9key_punctuation", "0x7f0f06f4"),
         ("iphone_9key_globe", "0x7f0f06f5"),
+        ("softkey_iphone_9key_digit_pinyin", "0x7f0f06f2"),
+        ("softkey_iphone_9key_digit_more", "0x7f0f06f3"),
+        ("softkey_iphone_9key_digit_space", "0x7f0f06f6"),
     )
     for name, value in expected_ids:
         require(name in defined_ids, f"Missing resource ID: {name}")
@@ -297,48 +300,136 @@ def verify(decoded: Path) -> None:
 
 
 def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
-    """Keep the native numeric/symbol screens and their backspace cells intact."""
+    """Keep the T9 number/symbol routes and the supplied 5x4 number layout."""
     ime = xml(decoded / "res/xml/ime_zh_cn_pinyin_9key.xml")
     keyboards = {item.get("type"): item.get("def") for item in ime.findall(".//keyboard")}
     require(keyboards.get("digit") == "@xml/keyboard_non_prime_digit",
-            "Tapping 123 must open the native digit keypad")
+            "Tapping 123 must open the digit keypad")
     require(keyboards.get("symbol") == "@xml/keyboard_non_prime_symbol_zh",
             "The #@$ key must keep the native Chinese symbol keyboard")
 
-    digit = xml(decoded / "res/layout/keyboard_non_prime_digit_body.xml")
-    right_panel = next(
-        (item for item in digit.iter()
-         if item.tag.endswith("FrameLayout")
-         and item.get("style") == "@style/T9KeyboardRightPanel"),
-        None,
-    )
-    require(right_panel is not None, "Native digit keypad right column is missing")
-    right_stack = next(
-        (item for item in right_panel
-         if item.tag.endswith("LinearLayout")
-         and item.get("style") == "@style/Linear.Vertical"),
-        None,
-    )
-    require(right_stack is not None, "Native digit keypad right-key stack is missing")
-    right_keys = [item.get(ANDROID + "id") for item in right_stack
-                  if item.tag.endswith("SoftKeyView")]
-    require(
-        right_keys == [
-            "@id/key_pos_digit_right_symbol_3",
-            "@id/key_pos_digit_right_symbol_2",
-            "@id/key_pos_digit_right_symbol_1",
-        ],
-        "Native digit keypad delete key must be at the top of the right column",
-    )
-    digit_right = xml(decoded / "res/xml/keymapping_body_digit_right_panel.xml")
-    digit_mappings = {
-        item.get("view_id"): item.get("key_id")
-        for item in digit_right.findall(".//mapping")
+    digit_keyboard = xml(decoded / "res/xml/keyboard_non_prime_digit.xml").find("keyboard")
+    require(digit_keyboard is not None, "Missing digit keyboard definition")
+    digit_body_ref = next((item for item in digit_keyboard.findall("view")
+                           if item.get("type") == "body"), None)
+    require(digit_body_ref is not None
+            and digit_body_ref.get("layout") == "@layout/keyboard_non_prime_digit_body",
+            "The digit keyboard must use the corrected 5x4 body")
+    digit_mapping_refs = {
+        item.get("href") for item in digit_body_ref.findall("include")
     }
-    require(
-        digit_mappings.get("@id/key_pos_digit_right_symbol_3") == "@id/softkey_del",
-        "Native digit keypad top-right key must remain delete",
+    require({
+        "@xml/keymapping_body_digit",
+        "@xml/keymapping_body_digit_right_panel",
+        "@xml/keymapping_bottom_digit",
+    }.issubset(digit_mapping_refs), "Digit page must load all number, delete, and bottom-key mappings")
+
+    digit = xml(decoded / "res/layout/keyboard_non_prime_digit_body.xml")
+    digit_grid = next((item for item in digit.iter() if item.tag == "GridLayout"), None)
+    require(digit_grid is not None, "Digit keypad must use the reference grid")
+    require(digit_grid.get(ANDROID + "columnCount") == "5", "Digit keypad must have five aligned columns")
+    require(digit_grid.get(ANDROID + "rowCount") == "4", "Digit keypad must have four rows")
+    require_float(digit_grid, "layout_weight", 1000.0, "Digit grid must fill the keyboard body")
+    digit_positions = {
+        "@id/key_pos_back_to_prime": (0, 0),
+        "@id/key_pos_digit_1": (0, 1),
+        "@id/key_pos_digit_2": (0, 2),
+        "@id/key_pos_digit_3": (0, 3),
+        "@id/key_pos_del": (0, 4),
+        "@id/key_pos_non_prime_category_1": (1, 0),
+        "@id/key_pos_digit_4": (1, 1),
+        "@id/key_pos_digit_5": (1, 2),
+        "@id/key_pos_digit_6": (1, 3),
+        "@id/key_pos_digit_right_symbol_1": (1, 4),
+        "@id/key_pos_non_prime_category_2": (2, 0),
+        "@id/key_pos_digit_7": (2, 1),
+        "@id/key_pos_digit_8": (2, 2),
+        "@id/key_pos_digit_9": (2, 3),
+        "@id/key_pos_ime_action": (2, 4),
+        "@id/key_pos_non_prime_symbol_1": (3, 0),
+        "@id/key_pos_digit_symbol_1": (3, 1),
+        "@id/key_pos_digit_0": (3, 2),
+        "@id/key_pos_space": (3, 3),
+    }
+    digit_views = {
+        item.get(ANDROID + "id"): item
+        for item in digit_grid
+        if item.get(ANDROID + "id")
+    }
+    require(set(digit_views) == set(digit_positions), "Digit keypad cells must match the reference exactly")
+    for view_id, (row, column) in digit_positions.items():
+        view = digit_views[view_id]
+        require(view.get(ANDROID + "layout_row") == str(row), f"Digit key is in the wrong row: {view_id}")
+        require(view.get(ANDROID + "layout_column") == str(column), f"Digit key is in the wrong column: {view_id}")
+    require(digit_views["@id/key_pos_ime_action"].get(ANDROID + "layout_rowSpan") == "2",
+            "Digit-page enter key must span the bottom two rows")
+    require(not any("softkey_holder_9key_left_panel" in str(node.attrib) for node in digit.iter()),
+            "Digit page must not retain the native arithmetic candidate list")
+
+    digit_bottom = xml(decoded / "res/xml/keymapping_bottom_digit.xml")
+    digit_bottom_map = {
+        item.get("view_id"): item.get("key_id")
+        for item in digit_bottom.findall("./key_mapping/mapping")
+    }
+    expected_digit_bottom = {
+        "@id/key_pos_back_to_prime": "@id/softkey_iphone_9key_digit_pinyin",
+        "@id/key_pos_non_prime_category_1": "@id/softkey_iphone_9key_left_symbols",
+        "@id/key_pos_non_prime_category_2": "@id/softkey_iphone_9key_left_english",
+        "@id/key_pos_non_prime_symbol_1": "@id/softkey_non_prime_main_category_emoji",
+        "@id/key_pos_digit_symbol_1": "@id/softkey_iphone_9key_punctuation",
+        "@id/key_pos_digit_0": "@id/softkey_digit_0",
+        "@id/key_pos_space": "@id/softkey_iphone_9key_digit_space",
+    }
+    require(digit_bottom_map == expected_digit_bottom,
+            "Digit-page left, punctuation, zero, or space key action is wrong")
+    digit_right = xml(decoded / "res/xml/keymapping_body_digit_right_panel.xml")
+    digit_right_map = {
+        item.get("view_id"): item.get("key_id")
+        for item in digit_right.findall("./key_mapping/mapping")
+    }
+    require(digit_right_map == {
+        "@id/key_pos_digit_right_symbol_1": "@id/softkey_iphone_9key_digit_more",
+        "@id/key_pos_del": "@id/softkey_del",
+    }, "Digit-page delete or More key mapping is wrong")
+
+    digit_input = xml(decoded / "res/xml/keymapping_body_digit.xml")
+    digit_input_map = {
+        item.get("view_id"): item.get("key_id")
+        for item in digit_input.findall("./key_mapping/mapping")
+    }
+    expected_digit_input = {
+        f"@id/key_pos_digit_{digit}": f"@id/softkey_digit_{digit}"
+        for digit in range(1, 10)
+    }
+    require(expected_digit_input.items() <= digit_input_map.items(),
+            "Digit-page keys 1–9 must keep their native digit actions")
+
+    functions = xml(decoded / "res/xml/softkeys_function.xml")
+    definitions = {item.get("id"): item for item in functions.findall(".//softkey")}
+    expected_digit_actions = (
+        ("@id/softkey_iphone_9key_digit_pinyin", "拼音", "SWITCH_KEYBOARD", "prime"),
+        ("@id/softkey_iphone_9key_left_symbols", "#@" + chr(0xffe5), "SWITCH_KEYBOARD", "symbol"),
+        ("@id/softkey_iphone_9key_digit_more", "更多", "SWITCH_KEYBOARD", "symbol"),
+        ("@id/softkey_iphone_9key_left_english", "ABC", "SWITCH_TO_NEXT_LANGUAGE", None),
+        ("@id/softkey_iphone_9key_digit_space", "空格", "SPACE", " "),
     )
+    for key_id, label, keycode, data in expected_digit_actions:
+        node = definitions.get(key_id)
+        require(node is not None, f"Missing digit-page action: {key_id}")
+        label_node = node.find("label")
+        action_node = node.find("action")
+        require(label_node is not None and normalize_label(label_node.get("value")) == normalize_label(label),
+                f"Wrong digit-page label: {key_id}")
+        require(action_node is not None and action_node.get("keycode") == keycode,
+                f"Wrong digit-page keycode: {key_id}")
+        require(action_node.get("data") == data, f"Wrong digit-page destination: {key_id}")
+
+    category = xml(decoded / "res/xml/softkeys_non_prime_category.xml")
+    emoji = next((item for item in category.findall(".//softkey")
+                  if item.get("id") == "@id/softkey_non_prime_main_category_emoji"), None)
+    emoji_action = emoji.find("action") if emoji is not None else None
+    require(emoji_action is not None and emoji_action.get("keycode") == "SWITCH_KEYBOARD"
+            and emoji_action.get("data") == "smiley", "Digit-page emoji key must open emoji")
 
     symbol_page = xml(decoded / "res/layout/keyboard_non_prime_page_symbol.xml")
     symbol_rows = [item for item in symbol_page if item.tag.endswith("LinearLayout")]

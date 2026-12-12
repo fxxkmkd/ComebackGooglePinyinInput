@@ -88,25 +88,63 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(helper, destination)
 
-    # The native digit page puts backspace in the third cell of its right
-    # column. The supplied reference shows it in the top cell. Swap only the
-    # view IDs so each native action stays attached to its original mapping.
+    # The native digit page uses a scrolling arithmetic list on the left and
+    # a separate bottom row. Replace that body with the same 5x4 geometry as
+    # the supplied iPhone reference, keeping native digit, delete, IME-action,
+    # punctuation, and category softkeys behind explicit view mappings.
     digit_body = decoded / "res/layout/keyboard_non_prime_digit_body.xml"
-    replace_once(
-        digit_body,
-        'android:id="@id/key_pos_digit_right_symbol_1"',
-        'android:id="@id/key_pos_digit_right_symbol_delete_top_swap"',
-    )
-    replace_once(
-        digit_body,
-        'android:id="@id/key_pos_digit_right_symbol_3"',
-        'android:id="@id/key_pos_digit_right_symbol_1"',
-    )
-    replace_once(
-        digit_body,
-        'android:id="@id/key_pos_digit_right_symbol_delete_top_swap"',
-        'android:id="@id/key_pos_digit_right_symbol_3"',
-    )
+    native_digit_body = digit_body.read_text(encoding="utf-8")
+    for marker in (
+        'android:id="@id/softkey_holder_9key_left_panel"',
+        'layout="@layout/keyboard_non_prime_bottom_digit"',
+    ):
+        if native_digit_body.count(marker) != 1:
+            raise RuntimeError(f"Unexpected native digit body; expected one {marker}")
+    digit_grid = """<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView style="@style/Body"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/keyboard_incognito_overlay_body" />
+    <LinearLayout style="@style/NonPrimeBodyInner">
+        <GridLayout android:id="@id/t9_input_area" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1000.0" android:alignmentMode="alignBounds" android:columnCount="5" android:rowCount="4" android:useDefaultMargins="false" style="@style/InputArea.9Key">
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_back_to_prime" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="0" android:layout_column="0" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset.Dark.InColumn" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="0" android:layout_column="1" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_2" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="0" android:layout_column="2" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_3" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="0" android:layout_column="3" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_del" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="0" android:layout_column="4" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset.Dark.InColumn" />
+
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_non_prime_category_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="1" android:layout_column="0" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset.Dark.InColumn" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_4" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="1" android:layout_column="1" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_5" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="1" android:layout_column="2" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_6" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="1" android:layout_column="3" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_right_symbol_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="1" android:layout_column="4" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset.Dark.InColumn" />
+
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_non_prime_category_2" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="2" android:layout_column="0" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset.Dark.InColumn" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_7" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="2" android:layout_column="1" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_8" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="2" android:layout_column="2" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_9" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="2" android:layout_column="3" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.SmallInset" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_ime_action" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="2" android:layout_column="4" android:layout_rowSpan="2" android:layout_rowWeight="2.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.Bottom.ImeAction.InColumn" />
+
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_non_prime_symbol_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="3" android:layout_column="0" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.Bottom.Dark" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_symbol_1" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="3" android:layout_column="1" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.Bottom" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_0" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="3" android:layout_column="2" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.Bottom" />
+            <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_space" android:layout_width="0dp" android:layout_height="0dp" android:layout_row="3" android:layout_column="3" android:layout_rowWeight="1.0" android:layout_columnWeight="1.0" android:layout_gravity="fill" style="@style/SoftKey.Bottom.Space" />
+        </GridLayout>
+    </LinearLayout>
+</com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView>
+"""
+    weighted_digit_grid = []
+    for line in digit_grid.splitlines():
+        if "<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView" in line:
+            row = int(line.split('android:layout_row="', 1)[1].split('"', 1)[0])
+            column = int(line.split('android:layout_column="', 1)[1].split('"', 1)[0])
+            for attribute, should_keep in (("rowWeight", column == 0), ("columnWeight", row == 0)):
+                marker = f' android:layout_{attribute}="'
+                if not should_keep and marker in line:
+                    begin = line.index(marker)
+                    finish = line.index('"', begin + len(marker)) + 1
+                    line = line[:begin] + line[finish:]
+        weighted_digit_grid.append(line)
+    digit_body.write_text("\n".join(weighted_digit_grid) + "\n", encoding="utf-8")
 
     ids = decoded / "res/values/ids.xml"
     replace_once(ids, "</resources>", """    <item type="id" name="iphone_9key_left_123" />
@@ -118,6 +156,9 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     <item type="id" name="softkey_iphone_9key_left_english" />
     <item type="id" name="softkey_iphone_9key_punctuation" />
     <item type="id" name="iphone_9key_globe" />
+    <item type="id" name="softkey_iphone_9key_digit_pinyin" />
+    <item type="id" name="softkey_iphone_9key_digit_more" />
+    <item type="id" name="softkey_iphone_9key_digit_space" />
 </resources>""")
     public = decoded / "res/values/public.xml"
     replace_once(public, "</resources>", """    <public type="id" name="iphone_9key_left_123" id="0x7f0f06eb" />
@@ -129,6 +170,9 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     <public type="id" name="softkey_iphone_9key_left_english" id="0x7f0f06f1" />
     <public type="id" name="softkey_iphone_9key_punctuation" id="0x7f0f06f4" />
     <public type="id" name="iphone_9key_globe" id="0x7f0f06f5" />
+    <public type="id" name="softkey_iphone_9key_digit_pinyin" id="0x7f0f06f2" />
+    <public type="id" name="softkey_iphone_9key_digit_more" id="0x7f0f06f3" />
+    <public type="id" name="softkey_iphone_9key_digit_space" id="0x7f0f06f6" />
 </resources>""")
 
     function_keys = decoded / "res/xml/softkeys_function.xml"
@@ -137,7 +181,7 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
       <label location="@id/label" value="123" />
     </softkey>
     <softkey id="@id/softkey_iphone_9key_left_symbols" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/symbol_keyboard_key_content_desc">
-      <action type="PRESS" keycode="SWITCH_TO_NON_PRIME_KEYBOARD" data="symbol" />
+      <action type="PRESS" keycode="SWITCH_KEYBOARD" data="symbol" />
       <label location="@id/label" value="#@__YEN__" />
     </softkey>
     <softkey id="@id/softkey_iphone_9key_left_english" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/english_keyboard_key_content_desc">
@@ -150,9 +194,55 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
       <label location="@id/label" value=",.?!" />
       <label location="@id/label_sup" value="1" />
     </softkey>
+    <softkey id="@id/softkey_iphone_9key_digit_pinyin" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/letter_keyboard_key_content_desc">
+      <action type="PRESS" keycode="SWITCH_KEYBOARD" data="prime" />
+      <label location="@id/label" value="拼音" />
+    </softkey>
+    <softkey id="@id/softkey_iphone_9key_digit_more" layout="@layout/softkey_function_key_label" multi_touch="true" content_description="@string/symbol_keyboard_key_content_desc">
+      <action type="PRESS" keycode="SWITCH_KEYBOARD" data="symbol" />
+      <label location="@id/label" value="更多" />
+    </softkey>
+    <softkey id="@id/softkey_iphone_9key_digit_space" layout="@layout/softkey_space_label_grey" multi_touch="false" content_description="@string/space_key_content_desc">
+      <action type="PRESS" keycode="SPACE" data=" " />
+      <label location="@id/label" value="空格" />
+    </softkey>
 </softkeys>"""
     function_definitions = function_definitions.replace("__YEN__", chr(0xffe5))
     replace_once(function_keys, "</softkeys>", function_definitions)
+
+    digit_mappings = decoded / "res/xml/keymapping_bottom_digit.xml"
+    replace_once(
+        digit_mappings,
+        digit_mappings.read_text(encoding="utf-8"),
+        """<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping view_id="@id/key_pos_back_to_prime" key_id="@id/softkey_iphone_9key_digit_pinyin" />
+        <mapping view_id="@id/key_pos_non_prime_category_1" key_id="@id/softkey_iphone_9key_left_symbols" />
+        <mapping view_id="@id/key_pos_non_prime_category_2" key_id="@id/softkey_iphone_9key_left_english" />
+        <mapping view_id="@id/key_pos_non_prime_symbol_1" key_id="@id/softkey_non_prime_main_category_emoji" />
+        <mapping view_id="@id/key_pos_digit_symbol_1" key_id="@id/softkey_iphone_9key_punctuation" />
+        <mapping view_id="@id/key_pos_space" key_id="@id/softkey_iphone_9key_digit_space" />
+        <mapping view_id="@id/key_pos_digit_0" key_id="@id/softkey_digit_0" />
+    </key_mapping>
+    <include href="@xml/keymapping_function_ime_action_non_prime" />
+    <include href="@xml/keymapping_function_ime_action_popup_navigation" />
+    <include href="@xml/keymapping_function_ime_action_popup_right_handed_mode" />
+</framework>
+""",
+    )
+    replace_once(
+        decoded / "res/xml/keymapping_body_digit_right_panel.xml",
+        (decoded / "res/xml/keymapping_body_digit_right_panel.xml").read_text(encoding="utf-8"),
+        """<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping view_id="@id/key_pos_digit_right_symbol_1" key_id="@id/softkey_iphone_9key_digit_more" />
+        <mapping view_id="@id/key_pos_del" key_id="@id/softkey_del" />
+    </key_mapping>
+</framework>
+""",
+    )
 
     keymap = decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml"
     # The pinned upstream APK only has a keygroup_mapping here. Add each custom
