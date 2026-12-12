@@ -153,7 +153,8 @@ def verify(decoded: Path) -> None:
             "Header expansion must keep framework touch dispatch and reserve strip height")
 
     left = xml(decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml")
-    left_map = {item.get("view_id"): item.get("key_id") for item in left.findall(".//mapping")}
+    left_entries = left.findall(".//mapping")
+    left_map = {item.get("view_id"): item.get("key_id") for item in left_entries}
     expected_left = {
         "@id/iphone_9key_left_123": "@id/softkey_iphone_9key_left_number",
         "@id/iphone_9key_punctuation": "@id/softkey_iphone_9key_punctuation",
@@ -162,6 +163,10 @@ def verify(decoded: Path) -> None:
         "@id/iphone_9key_globe": "@id/softkey_switch_to_next_language",
     }
     for view_id, key_id in expected_left.items():
+        require(
+            sum(item.get("view_id") == view_id for item in left_entries) == 1,
+            f"Duplicate or missing left-key mapping: {view_id}",
+        )
         require(left_map.get(view_id) == key_id, f"Wrong action mapping: {view_id}")
 
     functions = xml(decoded / "res/xml/softkeys_function.xml")
@@ -287,6 +292,73 @@ def verify(decoded: Path) -> None:
     for name, value in expected_ids:
         require(name in defined_ids, f"Missing resource ID: {name}")
         require(stable.get(name) == value, f"Wrong stable resource ID: {name}")
+
+    verify_native_digit_and_symbol_delete_positions(decoded)
+
+
+def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
+    """Keep the native numeric/symbol screens and their backspace cells intact."""
+    ime = xml(decoded / "res/xml/ime_zh_cn_pinyin_9key.xml")
+    keyboards = {item.get("type"): item.get("def") for item in ime.findall(".//keyboard")}
+    require(keyboards.get("digit") == "@xml/keyboard_non_prime_digit",
+            "Tapping 123 must open the native digit keypad")
+    require(keyboards.get("symbol") == "@xml/keyboard_non_prime_symbol_zh",
+            "The #@$ key must keep the native Chinese symbol keyboard")
+
+    digit = xml(decoded / "res/layout/keyboard_non_prime_digit_body.xml")
+    right_panel = next(
+        (item for item in digit.iter()
+         if item.tag.endswith("FrameLayout")
+         and item.get("style") == "@style/T9KeyboardRightPanel"),
+        None,
+    )
+    require(right_panel is not None, "Native digit keypad right column is missing")
+    right_stack = next(
+        (item for item in right_panel
+         if item.tag.endswith("LinearLayout")
+         and item.get("style") == "@style/Linear.Vertical"),
+        None,
+    )
+    require(right_stack is not None, "Native digit keypad right-key stack is missing")
+    right_keys = [item.get(ANDROID + "id") for item in right_stack
+                  if item.tag.endswith("SoftKeyView")]
+    require(
+        right_keys == [
+            "@id/key_pos_digit_right_symbol_3",
+            "@id/key_pos_digit_right_symbol_2",
+            "@id/key_pos_digit_right_symbol_1",
+        ],
+        "Native digit keypad delete key must be at the top of the right column",
+    )
+    digit_right = xml(decoded / "res/xml/keymapping_body_digit_right_panel.xml")
+    digit_mappings = {
+        item.get("view_id"): item.get("key_id")
+        for item in digit_right.findall(".//mapping")
+    }
+    require(
+        digit_mappings.get("@id/key_pos_digit_right_symbol_3") == "@id/softkey_del",
+        "Native digit keypad top-right key must remain delete",
+    )
+
+    symbol_page = xml(decoded / "res/layout/keyboard_non_prime_page_symbol.xml")
+    symbol_rows = [item for item in symbol_page if item.tag.endswith("LinearLayout")]
+    require(len(symbol_rows) == 3, "Symbol page must keep its three symbol rows")
+    third_row = [item for item in symbol_rows[2]
+                 if item.tag.endswith("SoftKeyView")]
+    require(
+        len(third_row) == 9
+        and third_row[-1].get(ANDROID + "id") == "@id/key_pos_del",
+        "Symbol-page delete key must stay at the far right of the third row",
+    )
+    symbol_map = xml(decoded / "res/xml/keymapping_body_symbol_zh.xml")
+    symbol_mappings = {
+        item.get("view_id"): item.get("key_id")
+        for item in symbol_map.findall(".//mapping")
+    }
+    require(
+        symbol_mappings.get("@id/key_pos_del") == "@id/softkey_del",
+        "Symbol-page delete key action changed",
+    )
 
 
 def verify_reading_candidate_selection(decoded: Path) -> None:

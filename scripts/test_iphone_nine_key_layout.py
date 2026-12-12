@@ -59,7 +59,65 @@ def main() -> int:
         )
         write(
             decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml",
-            "<framework>\n</framework>\n",
+            '<framework>\n'
+            '  <key_mapping>\n'
+            '    <mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_switch_to_non_prime_keyboard" />\n'
+            '    <mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_9key_1" />\n'
+            '    <mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_switch_to_en" />\n'
+            '  </key_mapping>\n'
+            '</framework>\n',
+        )
+        write(
+            decoded / "res/xml/ime_zh_cn_pinyin_9key.xml",
+            '<framework><ime><keyboard_group>'
+            '<keyboard type="prime" def="@xml/keyboard_zh_cn_pinyin_9key" />'
+            '<keyboard type="digit" def="@xml/keyboard_non_prime_digit" />'
+            '<keyboard type="symbol" def="@xml/keyboard_non_prime_symbol_zh" />'
+            '</keyboard_group></ime></framework>\n',
+        )
+        write(
+            decoded / "res/layout/keyboard_non_prime_digit_body.xml",
+            '<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView '
+            'xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '  <FrameLayout style="@style/T9KeyboardRightPanel">\n'
+            '    <LinearLayout style="@style/Linear.Vertical">\n'
+            '      <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_right_symbol_1" />\n'
+            '      <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_right_symbol_2" />\n'
+            '      <com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_digit_right_symbol_3" />\n'
+            '    </LinearLayout>\n'
+            '  </FrameLayout>\n'
+            '</com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyboardView>\n',
+        )
+        write(
+            decoded / "res/xml/keymapping_body_digit_right_panel.xml",
+            '<framework><key_mapping>'
+            '<mapping view_id="@id/key_pos_digit_right_symbol_1" key_id="@id/softkey_pound" />'
+            '<mapping view_id="@id/key_pos_digit_right_symbol_2" key_id="@id/softkey_space_no_ime_picker_key" />'
+            '<mapping view_id="@id/key_pos_digit_right_symbol_3" key_id="@id/softkey_del" />'
+            '</key_mapping></framework>\n',
+        )
+        symbol_rows = ''.join(
+            '<LinearLayout>'
+            + ''.join(
+                '<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView />'
+                for _ in range(count if row_index < 2 else count - 1)
+            )
+            + ('<com.google.android.apps.inputmethod.libs.framework.keyboard.SoftKeyView android:id="@id/key_pos_del" />'
+               if row_index == 2 else '')
+            + '</LinearLayout>'
+            for row_index, count in enumerate((10, 10, 9))
+        )
+        write(
+            decoded / "res/layout/keyboard_non_prime_page_symbol.xml",
+            '<com.google.android.apps.inputmethod.libs.framework.keyboard.widget.LinearSoftKeyViewsPage '
+            'xmlns:android="http://schemas.android.com/apk/res/android">'
+            + symbol_rows
+            + '</com.google.android.apps.inputmethod.libs.framework.keyboard.widget.LinearSoftKeyViewsPage>\n',
+        )
+        write(
+            decoded / "res/xml/keymapping_body_symbol_zh.xml",
+            '<framework><key_mapping><mapping view_id="@id/key_pos_del" key_id="@id/softkey_del" />'
+            '</key_mapping></framework>\n',
         )
         write(
             decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_right_panel.xml",
@@ -203,6 +261,31 @@ def main() -> int:
         decoded_keys = decoded_keys.replace('value="#@￥"', 'value="\\#@¥"')
         function_keys.write_text(decoded_keys, encoding="utf-8", newline="\n")
         verify(decoded)
+
+        # The upstream left-panel IDs are pre-mapped. The patch must replace
+        # them, never append a duplicate that can route 123/#@$ inconsistently.
+        left_map = decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml"
+        correct_left_map = left_map.read_text(encoding="utf-8")
+        bad_left_maps = (
+            correct_left_map.replace(
+                '<mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_iphone_9key_left_number" />',
+                '<mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_switch_to_non_prime_keyboard" />',
+            ),
+            correct_left_map.replace(
+                '</framework>',
+                '  <key_mapping><mapping view_id="@id/iphone_9key_left_123" '
+                'key_id="@id/softkey_switch_to_non_prime_keyboard" /></key_mapping>\n</framework>',
+            ),
+        )
+        for bad_left_map in bad_left_maps:
+            write(left_map, bad_left_map)
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("Verifier accepted the wrong or duplicate 123 mapping")
+        write(left_map, correct_left_map)
 
     print("iPhone 9-key patch fixture passed")
     return 0

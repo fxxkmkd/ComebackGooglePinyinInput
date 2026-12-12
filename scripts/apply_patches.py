@@ -88,6 +88,26 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(helper, destination)
 
+    # The native digit page puts backspace in the third cell of its right
+    # column. The supplied reference shows it in the top cell. Swap only the
+    # view IDs so each native action stays attached to its original mapping.
+    digit_body = decoded / "res/layout/keyboard_non_prime_digit_body.xml"
+    replace_once(
+        digit_body,
+        'android:id="@id/key_pos_digit_right_symbol_1"',
+        'android:id="@id/key_pos_digit_right_symbol_delete_top_swap"',
+    )
+    replace_once(
+        digit_body,
+        'android:id="@id/key_pos_digit_right_symbol_3"',
+        'android:id="@id/key_pos_digit_right_symbol_1"',
+    )
+    replace_once(
+        digit_body,
+        'android:id="@id/key_pos_digit_right_symbol_delete_top_swap"',
+        'android:id="@id/key_pos_digit_right_symbol_3"',
+    )
+
     ids = decoded / "res/values/ids.xml"
     replace_once(ids, "</resources>", """    <item type="id" name="iphone_9key_left_123" />
     <item type="id" name="iphone_9key_left_symbol" />
@@ -135,11 +155,20 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     replace_once(function_keys, "</softkeys>", function_definitions)
 
     keymap = decoded / "res/xml/keymapping_body_zh_cn_pinyin_9key_left_panel.xml"
+    # These view IDs already have upstream mappings. Replace those entries in
+    # place; appending another mapping leaves 123 targeting the stock symbol
+    # keyboard and makes the selected action depend on duplicate-map ordering.
+    for old, new in (
+        ('<mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_switch_to_non_prime_keyboard" />',
+         '<mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_iphone_9key_left_number" />'),
+        ('<mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_9key_1" />',
+         '<mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_iphone_9key_left_symbols" />'),
+        ('<mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_switch_to_en" />',
+         '<mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_iphone_9key_left_english" />'),
+    ):
+        replace_once(keymap, old, new)
     left_mappings = """    <key_mapping>
-        <mapping view_id="@id/iphone_9key_left_123" key_id="@id/softkey_iphone_9key_left_number" />
         <mapping view_id="@id/iphone_9key_punctuation" key_id="@id/softkey_iphone_9key_punctuation" />
-        <mapping view_id="@id/iphone_9key_left_symbol" key_id="@id/softkey_iphone_9key_left_symbols" />
-        <mapping view_id="@id/iphone_9key_left_english" key_id="@id/softkey_iphone_9key_left_english" />
         <mapping view_id="@id/iphone_9key_globe" key_id="@id/softkey_switch_to_next_language" />
     </key_mapping>
 </framework>"""
