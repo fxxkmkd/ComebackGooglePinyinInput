@@ -12,22 +12,22 @@
 
 ## 下载
 
-正式 APK 请从 [GitHub Releases](https://github.com/huaxianyan/ComebackGooglePinyinInput/releases) 下载。
+正式 APK 请从本 Fork 的 [GitHub Releases](https://github.com/fxxkmkd/ComebackGooglePinyinInput/releases) 下载。
 
 本 README 描述开发中的能力。正式发行以 Releases 为准，当前验证范围与待办见 [交接记录](docs/handoff/)。
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.google.android.inputmethod.pinyin.compat%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fhuaxianyan%2FComebackGooglePinyinInput%22%2C%22author%22%3A%22huaxianyan%22%2C%22name%22%3A%22Comeback%20Google%20Pinyin%20Input%22%7D"><img src="images/obtainium-badge.png" alt="Get it on Obtainium" height="48"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.fxxkmkd.comebackgooglepinyininput%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ffxxkmkd%2FComebackGooglePinyinInput%22%2C%22author%22%3A%22fxxkmkd%22%2C%22name%22%3A%22Comeback%20Google%20Pinyin%20Input%22%7D"><img src="images/obtainium-badge.png" alt="Get it on Obtainium" height="48"></a>
 
 装了 [Obtainium](https://github.com/ImranR98/Obtainium) 的话，点上面的按钮即可把本项目加入更新列表，之后新版本会自动检查。
 
 ```text
-Application ID: com.google.android.inputmethod.pinyin.compat
+Application ID: com.fxxkmkd.comebackgooglepinyininput
 Architecture:   arm64-v8a
 min SDK:        23（Android 6.0）
 target SDK:     37
 ```
 
-兼容版使用独立包名和项目签名，可以与 Google 官方原版同时安装，但不能覆盖由 Google 官方证书签名的应用。升级本项目时请使用 Releases 中的 APK，并遵循对应版本的签名迁移说明。
+本 Fork 使用独立包名 `com.fxxkmkd.comebackgooglepinyininput`，可以与上游 `com.google.android.inputmethod.pinyin.compat` 和 Google 官方原版同时安装。升级本 Fork 时请使用本仓库 Releases 中由自有签名密钥签署的 APK。若设备上还装着旧 Fork（包名仍是 `.compat`），请先备份数据并卸载旧 Fork。包名不同的应用不能直接覆盖安装。
 
 ## 相比原版的主要更新
 
@@ -49,6 +49,11 @@ target SDK:     37
 - Android 11+ 支持标准 Inline Autofill Suggestions，直接托管 Framework/Provider 提供的远端 Surface，不读取凭据正文，也不自行提交 Autofill payload。
 - 原生 Candidate、Clipboard 和 Inline Autofill 由统一 Header Platform 集中仲裁，并复用原生主题、分隔线、上一项/下一项控制和无障碍边界。
 
+### iPhone 风格中文九键
+
+- 简体中文 T9 九键使用五排键位，并在键盘顶部提供可选择的横向拼音候选栏。
+- 数字页的 `ABC` 返回英文输入。T9 `1` 键打开可滑动标点列表，符号键提供两页符号。
+
 ### 设置与首次引导
 
 - 全部受支持版本（Android 6.0/API 23 起）使用源码构建的官方 Compose Material 3 设置界面。
@@ -57,7 +62,7 @@ target SDK:     37
 - 现代设置保留原 Preference key、类型、默认值、依赖和业务回调，并支持动态配色、RTL、大字体、横屏、分屏和 TalkBack 语义。
 - 现代设置支持预测性返回，普通切页、顶部返回与手势返回共用分层转场，控件和底部面板使用官方 Expressive 动效。主题编辑、首次引导及键盘保留各自业务返回语义。
 - 设置备份支持导出设置和自定义主题，导入后按功能分组完成目录授权、词库恢复与自动功能开启。词库正文使用独立备份入口。
-- 「关于」页面提供当前项目的 [GitHub 仓库](https://github.com/huaxianyan/ComebackGooglePinyinInput) 入口。
+- 「关于」页面提供当前项目的 [GitHub 仓库](https://github.com/fxxkmkd/ComebackGooglePinyinInput) 入口。
 - 首次引导整理为同页完成「启用输入法」和「选择输入法」，避免旧权限页、失效统计和重复引导状态。
 
 ### 动态配色主题

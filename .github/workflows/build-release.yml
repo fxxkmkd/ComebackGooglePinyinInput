@@ -48,7 +48,7 @@ env:
   APKTOOL_SHA256: "66cf4524a4a45a7f56567d08b2c9b6ec237bcdd78cee69fd4a59c8a0243aeafa"
   ORIGINAL_APK: original/google-pinyin-input-4.5.2.193126728-arm64-v8a.apk
   ORIGINAL_APK_SHA256: "980fd0f4695f683648e6f7ab9a15a24732e8957b5b14b25d49af931176574bd7"
-  FORMAL_APPLICATION_ID: com.google.android.inputmethod.pinyin.compat
+  FORMAL_APPLICATION_ID: com.fxxkmkd.comebackgooglepinyininput
 
 jobs:
   build:
@@ -62,8 +62,8 @@ jobs:
       STORE_PASSWORD: ${{ secrets.ANDROID_SIGNING_STORE_PASSWORD }}
       KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
       KEY_ALIAS: ${{ vars.ANDROID_SIGNING_KEY_ALIAS }}
-      EXPECTED_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
-      APPLICATION_ID: ${{ inputs.application_id || vars.ANDROID_APPLICATION_ID }}
+      EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 || vars.ANDROID_SIGNING_CERT_SHA256 }}
+      APPLICATION_ID: ${{ inputs.application_id || 'com.fxxkmkd.comebackgooglepinyininput' }}
       ARTIFACT_LABEL: ${{ inputs.artifact_name || github.sha }}
       AUDIT_LABEL: ${{ inputs.audit_label || 'Settings Audit' }}
       DEBUGGABLE: ${{ inputs.debuggable || 'false' }}
@@ -106,8 +106,8 @@ jobs:
             throw "Invalid VERSION_NAME: $($properties.VERSION_NAME)"
           }
           $versionCode = 0L
-          if (-not [long]::TryParse($properties.VERSION_CODE, [ref]$versionCode) -or $versionCode -le 4520385) {
-            throw "VERSION_CODE must be numeric and greater than the v2.0.0 code 4520385"
+          if (-not [long]::TryParse($properties.VERSION_CODE, [ref]$versionCode) -or $versionCode -le 4520435) {
+            throw "VERSION_CODE must be numeric and greater than the v2.1.17 code 4520435"
           }
           if ($env:GITHUB_REF -like 'refs/tags/*') {
             $expectedTag = "v$($properties.VERSION_NAME)"
@@ -125,8 +125,8 @@ jobs:
               ($env:APPLICATION_ID -ne $env:FORMAL_APPLICATION_ID -or $env:DEBUGGABLE -eq "true")) {
             throw "Migration acceptance requires the formal application ID and a non-debug build"
           }
-          if ($properties.SIGNING_MODE -ne "migration") {
-            throw "This release requires the migration signing policy in version.properties"
+          if ($properties.SIGNING_MODE -notin @("legacy", "migration")) {
+            throw "SIGNING_MODE must be legacy or migration"
           }
           # Isolated audit builds retain their existing legacy signer. Formal builds follow the version policy.
           $signingMode = if ($env:APPLICATION_ID -eq $env:FORMAL_APPLICATION_ID) { $properties.SIGNING_MODE } else { "legacy" }

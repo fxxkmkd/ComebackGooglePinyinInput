@@ -14,10 +14,11 @@ from pathlib import Path
 
 from theme_header_styles import patch_header_styles
 from rewrite_elf_16kb import rewrite_native_libraries
+from iphone_keyboard_patches import apply_iphone_keyboard_patches
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FORMAL_APPLICATION_ID = "com.google.android.inputmethod.pinyin.compat"
+FORMAL_APPLICATION_ID = "com.fxxkmkd.comebackgooglepinyininput"
 
 
 def replace_once(path: Path, old: str, new: str) -> None:
@@ -3524,6 +3525,10 @@ def apply(
     if candidate_dst.exists():
         raise RuntimeError(f"Refusing to overwrite existing helper: {candidate_dst}")
     shutil.copyfile(candidate_src, candidate_dst)
+
+    # Keep the 2.1.10 compatibility pipeline intact; customize only the
+    # Simplified Chinese nine-key keyboard after all stock patches are applied.
+    apply_iphone_keyboard_patches(decoded)
 
     mode = "debuggable audit" if debuggable else "release-like"
     print(
