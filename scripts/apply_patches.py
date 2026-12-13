@@ -46,116 +46,57 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
         raise RuntimeError("The iPhone T9 punctuation order is already patched")
     text = text[:start] + replacement + text[end:]
 
-    static_field = ".field private static a:Lanm;\n"
-    replacement_flag = ".field private mDigitPunctuationReplacementPending:Z\n"
-    if replacement_flag.strip() in text:
-        raise RuntimeError("Digit-page punctuation replacement is already patched")
-    if text.count(static_field) != 1:
-        raise RuntimeError("Unexpected T9 punctuation processor fields")
-    text = text.replace(static_field, static_field + replacement_flag, 1)
-
-    event_start = text.index(".method protected onHandleEvent(")
-    event_end = text.index(".end method", event_start) + len(".end method")
-    event = text[event_start:event_end]
-    if "IphoneDigitPunctuationCandidates;->build()Lanm;" in event:
-        raise RuntimeError("The digit-page punctuation list is already patched")
-    event_header = (
-        "    iget-object v0, p1, Lcom/google/android/apps/inputmethod/libs/framework/core/Event;->a:[Lcom/google/android/apps/inputmethod/libs/framework/core/KeyData;"
-    )
-    if event.count(event_header) != 1:
-        raise RuntimeError("Unexpected T9 event handler; cannot reset pending punctuation")
-    event = event.replace(
-        event_header,
-        "    const/4 v3, 0x0\n"
-        "    iput-boolean v3, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z\n"
-        + event_header,
-        1,
-    )
-    branch_start = event.index("    :pswitch_0\n")
-    branch_end = event.index("    :cond_1\n", branch_start)
-    separate_lists = "\n".join((
-        "    :pswitch_0",
-        "    invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->finishComposing()V",
-        "",
-        "    iget-object v0, v2, Lcom/google/android/apps/inputmethod/libs/framework/core/KeyData;->a:Ljava/lang/Object;",
-        '    const-string v3, "iphone_digit_symbols_replace_period"',
-        "    invoke-virtual {v3, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
-        "    move-result v0",
-        "    if-eqz v0, :cond_4",
-        "",
-        '    const-string v0, "."',
-        "    invoke-virtual {p0, v0}, Lcom/google/android/apps/inputmethod/libs/hmm/AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V",
-        "    const/4 v3, 0x1",
-        "    iput-boolean v3, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z",
-        "",
-        "    invoke-static {}, Lcom/google/android/inputmethod/pinyin/IphoneDigitPunctuationCandidates;->build()Lanm;",
-        "    move-result-object v0",
-        "    goto :goto_1",
-        "",
-        "    :cond_4",
-        "    iget-object v0, v2, Lcom/google/android/apps/inputmethod/libs/framework/core/KeyData;->a:Ljava/lang/Object;",
-        '    const-string v3, "iphone_digit_symbols"',
-        "    invoke-virtual {v3, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z",
-        "    move-result v0",
-        "    if-eqz v0, :cond_5",
-        "",
-        "    invoke-static {}, Lcom/google/android/inputmethod/pinyin/IphoneDigitPunctuationCandidates;->build()Lanm;",
-        "    move-result-object v0",
-        "    goto :goto_1",
-        "",
-        "    :cond_5",
-        "    sget-object v0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->a:Lanm;",
-        "",
-        "    :goto_1",
-        "    invoke-virtual {v0}, Lanm;->iterator()Ljava/util/Iterator;",
-        "    move-result-object v0",
-        "    invoke-virtual {p0, v0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->updateTextCandidates(Ljava/util/Iterator;)V",
-        "    move v0, v1",
-        "    goto :goto_0",
-        "",
-    )) + "\n"
-    event = event[:branch_start] + separate_lists + event[branch_end:]
-    text = text[:event_start] + event + text[event_end:]
-
-    select_candidate = """.method public onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
-    .locals 2
-
-    iget-boolean v0, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z
-    if-eqz v0, :call_super
-    if-eqz p2, :call_super
-
-    const/4 v0, 0x0
-    iput-boolean v0, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z
-
-    iget-object v0, p1, Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;->a:Ljava/lang/CharSequence;
-    sget-object v1, Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;->NONE:Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;
-    invoke-static {v0, v1, p0}, Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;->a(Ljava/lang/CharSequence;Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;Ljava/lang/Object;)Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;
-    move-result-object v0
-
-    iget-object v1, p0, Lcom/google/android/apps/inputmethod/libs/framework/ime/BaseDecodeProcessor;->mImeProcessorDelegate:Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;
-    invoke-interface {v1, v0}, Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;->processMessage(Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;)Z
-
-    invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->updateImeDelegate()V
-    const/4 v0, 0x1
-    return v0
-
-    :call_super
-    invoke-super {p0, p1, p2}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;->onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
-    move-result v0
-    return v0
-.end method"""
-    if "->onSelectTextCandidate(" in text:
-        raise RuntimeError("The T9 candidate selection hook is already patched")
-    text = text.rstrip() + "\n\n" + select_candidate + "\n"
     processor.write_text(text, encoding="utf-8", newline="")
+    # A DIGIT keyboard has an empty header and no candidate controller. Handle
+    # just its two tagged actions at the service, before asynchronous decoding.
+    core = "Lcom/google/android/apps/inputmethod/libs/framework/core/"
+    service = decoded / ("smali/" + core[1:] + "GoogleInputMethodService.smali")
+    panel = "Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;"
+    ime = core + "GoogleInputMethodService;"
+    replace_once(service, "# instance fields\n", f"# instance fields\n.field public digitSymbolPanel:{panel}\n")
 
-    for name in ("IphoneT9PunctuationCandidates", "IphoneDigitPunctuationCandidates"):
-        helper = ROOT / f"patches/smali/{name}.smali"
-        destination = decoded / f"smali/com/google/android/inputmethod/pinyin/{name}.smali"
-        if destination.exists():
-            raise RuntimeError(f"Refusing to overwrite existing helper: {destination}")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(helper, destination)
+    def inject(signature: str, locals_count: int, code: str) -> None:
+        entry = f".method public {signature}\n    .locals {locals_count}\n\n    .prologue\n"
+        replace_once(service, entry, entry + code + "\n")
+
+    dismiss = f"    invoke-static {{p0}}, {panel}->dismiss({ime})V\n"
+    inject(f"dispatchEvent({core}Event;)V", 12, f"""    iget-object v0, p1, {core}Event;->a:{core}Action;
+    sget-object v1, {core}Action;->UP:{core}Action;
+    if-eq v0, v1, :digit_continue
+    iget-object v1, p0, {ime}->digitSymbolPanel:{panel}
+    if-eqz v1, :digit_check
+{dismiss}    :digit_check
+    invoke-virtual {{p1}}, {core}Event;->a(){core}KeyData;
+    move-result-object v1
+    if-eqz v1, :digit_continue
+    iget v2, v1, {core}KeyData;->a:I
+    const/16 v3, -0x2725
+    if-ne v2, v3, :digit_continue
+    sget-object v2, {core}Action;->DOWN:{core}Action;
+    if-eq v0, v2, :digit_continue
+    iget-object v1, v1, {core}KeyData;->a:Ljava/lang/Object;
+    const-string v2, "iphone_digit_symbols_replace_period"
+    invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-nez v2, :digit_show
+    const-string v3, "iphone_digit_symbols"
+    invoke-virtual {{v3, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v3
+    if-eqz v3, :digit_continue
+    :digit_show
+    invoke-static {{p0, v2}}, {panel}->show({ime}Z)V
+    invoke-virtual {{p1}}, {core}Event;->recycle()V
+    return-void
+    :digit_continue
+""")
+    inject("onStartInput(Landroid/view/inputmethod/EditorInfo;Z)V", 6, dismiss)
+    inject("onFinishInputView(Z)V", 5, dismiss)
+    reason = core + "SelectionChangeTracker$Reason;"
+    inject(f"onSelectionChanged({reason}IIIZ)V", 6, f"""    sget-object v0, {reason}->IME:{reason}
+    if-eq p1, v0, :digit_keep_selection
+{dismiss}    :digit_keep_selection
+""")
+
 
 def patch_iphone_nine_key_layout(decoded: Path) -> None:
     """Align the Chinese 9-key controls to the supplied iPhone reference."""
@@ -221,6 +162,8 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
         "HorizontalReadingTextCandidateHolderView",
         "IphoneT9Keyboard",
         "T9HeaderView",
+        "DigitSymbolPanel",
+        "IphoneT9PunctuationCandidates",
     ):
         helper = ROOT / f"patches/smali/{name}.smali"
         destination = decoded / f"smali/com/google/android/inputmethod/pinyin/{name}.smali"

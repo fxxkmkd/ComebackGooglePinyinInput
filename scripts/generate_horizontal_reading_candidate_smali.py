@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAMES = (
     "HorizontalReadingTextCandidateHolderView",
     "IphoneT9Keyboard",
-    "T9HeaderView",
+    "T9HeaderView", "DigitSymbolPanel",
 )
 SOURCES = [ROOT / f"patches/java/com/google/android/inputmethod/pinyin/{name}.java" for name in NAMES]
 
@@ -32,6 +32,15 @@ public class ReadingTextCandidateHolderView extends android.widget.ScrollView {
 """
 
 FRAMEWORK_STUBS = {
+    "core/GoogleInputMethodService.java": """
+package com.google.android.apps.inputmethod.libs.framework.core;
+public abstract class GoogleInputMethodService extends android.inputmethodservice.InputMethodService {
+    public com.google.android.inputmethod.pinyin.DigitSymbolPanel digitSymbolPanel;
+    public abstract android.view.View getKeyboardArea();
+    public abstract void commitText(CharSequence text, boolean correction, int cursor);
+    public abstract boolean replaceText(int before, int after, CharSequence text, boolean composing);
+}
+""",
     "keyboard/SoftKeyboardView.java": """
 package com.google.android.apps.inputmethod.libs.framework.keyboard;
 public class SoftKeyboardView extends android.widget.FrameLayout {
@@ -107,7 +116,10 @@ def main() -> int:
             source = stubs / "com/google/android/apps/inputmethod/libs/framework" / relative
             source.parent.mkdir(parents=True, exist_ok=True)
             source.write_text(content, encoding="utf-8")
-            extra_stubs.append(source)
+            if relative.startswith("core/GoogleInput"):
+                service_stub = source
+            else:
+                extra_stubs.append(source)
         stub_classes = root / "stub-classes"
         stub_classes.mkdir()
         subprocess.run(
@@ -122,11 +134,11 @@ def main() -> int:
         subprocess.run(
             [str(javac), "-source", "7", "-target", "7", "-bootclasspath",
              str(android_jar), "-classpath", str(stub_classes), "-d", str(classes),
-             *(str(path) for path in SOURCES)],
+             "-encoding", "UTF-8", str(service_stub), *(str(path) for path in SOURCES)],
             check=True, env=environment,
         )
         compiled = root / "horizontal-reading-candidate.jar"
-        subprocess.run([str(jar), "cf", str(compiled), "-C", str(classes), "."],
+        subprocess.run([str(jar), "cf", str(compiled), "-C", str(classes), "com/google/android/inputmethod/pinyin"],
                        check=True, env=environment)
         dex = root / "dex"
         dex.mkdir()

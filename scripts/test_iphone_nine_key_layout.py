@@ -278,6 +278,16 @@ def main() -> int:
             ".end method\n",
         )
 
+        core = "Lcom/google/android/apps/inputmethod/libs/framework/core/"
+        service = decoded / ("smali/" + core[1:] + "GoogleInputMethodService.smali")
+        write(service, "# instance fields\n" + "".join(
+            f".method public {signature}\n    .locals {count}\n\n    .prologue\n    return-void\n.end method\n"
+            for signature, count in [
+                (f"dispatchEvent({core}Event;)V", 12),
+                ("onStartInput(Landroid/view/inputmethod/EditorInfo;Z)V", 6),
+                ("onFinishInputView(Z)V", 5),
+                (f"onSelectionChanged({core}SelectionChangeTracker$Reason;IIIZ)V", 6),
+            ]))
         patch_iphone_nine_key_layout(decoded)
         keyboard_path = decoded / "res/xml/keyboard_zh_cn_pinyin_9key.xml"
         keyboard_text = keyboard_path.read_text(encoding="utf-8").replace(
@@ -353,21 +363,17 @@ def main() -> int:
             raise AssertionError("Verifier accepted a T9 processor reference with the wrong package")
         write(processor_path, correct_processor)
 
-        missing_replacement = correct_processor.replace(
-            "ProcessMessage;->a(Ljava/lang/CharSequence;",
-            "ProcessMessage;->commitText(Ljava/lang/CharSequence;",
-            1,
-        )
-        if missing_replacement == correct_processor:
-            raise AssertionError("The test did not find the candidate replacement hook")
-        write(processor_path, missing_replacement)
-        try:
-            verify(decoded)
-        except RuntimeError:
-            pass
-        else:
-            raise AssertionError("Verifier accepted candidates that do not replace the period")
-        write(processor_path, correct_processor)
+        panel = decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali"
+        correct_panel = panel.read_text(encoding="utf-8")
+        for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener("):
+            write(panel, correct_panel.replace(marker, "->missing("))
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError(f"Verifier accepted a disconnected panel: {marker}")
+        write(panel, correct_panel)
 
         # Final APK disassembly may represent DEX Unicode as Smali \uXXXX.
         punctuation_helper = decoded / (

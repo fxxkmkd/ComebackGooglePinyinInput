@@ -387,43 +387,30 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
         "The Chinese T9 1-key must use its full 13-row symbol order",
     )
 
-    digit_helper = (
-        decoded / "smali/com/google/android/inputmethod/pinyin/"
-        "IphoneDigitPunctuationCandidates.smali"
-    ).read_text(encoding="utf-8")
-    digit_encoded = re.findall(
-        r'^\s*const-string v3, "((?:\\.|[^"\\])*)"$', digit_helper, re.MULTILINE
-    )
-    digit_expected = [symbol for row in EXPECTED_DIGIT_PUNCTUATION_ROWS for symbol in row]
-    digit_symbols = [decode_smali_string(value) for value in digit_encoded]
-    require(digit_symbols == digit_expected,
-            "The digit-page popup must keep its separate four-row symbol order")
+    panel = (decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali").read_text(encoding="utf-8")
+    rows = panel.split(".method static constructor <clinit>()V", 1)[1].split(".end method", 1)[0]
+    encoded = re.findall(r'^\s*const-string(?:/jumbo)? v\d+, "(.*)"$', rows, re.MULTILINE)
+    require(tuple(tuple(decode_smali_string(row).split(" ")) for row in encoded)
+            == EXPECTED_DIGIT_PUNCTUATION_ROWS, "Digit symbol grid must match the four screenshot rows")
+    service = (decoded / "smali/com/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService.smali").read_text(encoding="utf-8")
+    dispatch = service.split(".method public dispatchEvent(", 1)[1].split(".end method", 1)[0]
+    require("-0x2725" in dispatch and '"iphone_digit_symbols_replace_period"' in dispatch
+            and '"iphone_digit_symbols"' in dispatch and "DigitSymbolPanel;->show(" in dispatch
+            and "iphone_digit_symbols" not in processor,
+            "Digit symbols must open from the service, independently of the T9 decoder")
+    show = panel.split(".method public static show(", 1)[1].split(".end method", 1)[0]
+    require('"."' in show and "->commitText(" in show and "->getKeyboardArea()" in show
+            and "->addView(" in show and "->setOnClickListener(" in panel,
+            "The period must be accompanied by a clickable panel attached to the keyboard")
+    click = panel.split(".method public onClick(", 1)[1].split(".end method", 1)[0]
+    require("->expand(Z)V" in click and "->setVisibility(I)V" in panel
+            and "->getTextBeforeCursor(" in click and "->getSelectedText(" in click
+            and "->replaceText(IILjava/lang/CharSequence;Z)Z" in click and "->dismiss(" in click,
+            "Digit candidates must expand and replace only the pending period")
+    for method in ("onFinishInputView", "onStartInput", "onSelectionChanged"):
+        body = service.split(f".method public {method}(", 1)[1].split(".end method", 1)[0]
+        require("DigitSymbolPanel;->dismiss(" in body, f"Dismiss stale digit panel on {method}")
 
-    event = processor.split(".method protected onHandleEvent(", 1)[1].split(
-        ".end method", 1
-    )[0]
-    require(
-        'const-string v3, "iphone_digit_symbols"' in event
-        and 'const-string v3, "iphone_digit_symbols_replace_period"' in event
-        and "IphoneDigitPunctuationCandidates;->build()Lanm;" in event,
-        "The digit-page tap and long-press must route to their own punctuation list",
-    )
-    require(
-        'const-string v0, "."' in event
-        and "AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V" in event
-        and "mDigitPunctuationReplacementPending:Z" in event,
-        "Tapping the digit-page punctuation key must commit a replaceable period",
-    )
-    selection = processor.split(
-        ".method public onSelectTextCandidate(", 1
-    )[1].split(".end method", 1)[0]
-    require(
-        "ProcessMessage;->a(Ljava/lang/CharSequence;Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;Ljava/lang/Object;)Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;" in selection
-        and "mImeProcessorDelegate:Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;" in selection
-        and "->processMessage(Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;)Z" in selection
-        and "updateImeDelegate()V" in selection,
-        "Selecting a digit-page symbol must replace the preceding period and close the candidate strip",
-    )
 
 def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
     """Keep the T9 number/symbol routes and the supplied 5x4 number layout."""
