@@ -122,6 +122,14 @@ def main() -> int:
                 service_stub = source
             else:
                 extra_stubs.append(source)
+        scroll_stub = stubs / "com/google/android/inputmethod/pinyin/ScrollTouchCompat.java"
+        scroll_stub.parent.mkdir(parents=True, exist_ok=True)
+        scroll_stub.write_text(
+            "package com.google.android.inputmethod.pinyin;\n"
+            "public final class ScrollTouchCompat { public static void markScrolling() {} }\n",
+            encoding="utf-8",
+        )
+        extra_stubs.append(scroll_stub)
         stub_classes = root / "stub-classes"
         stub_classes.mkdir()
         subprocess.run(

@@ -423,6 +423,14 @@ def main() -> int:
             "HorizontalReadingTextCandidateHolderView.smali"
         )
         correct_helper = helper.read_text(encoding="utf-8")
+        for missing in ("->measureText(", "->scrollBy(", "ScrollTouchCompat;->markScrolling()V"):
+            write(helper, correct_helper.replace(missing, "missing"))
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError(f"Verifier accepted a reading row missing {missing}")
         write(helper, correct_helper.replace("const/4 v0, 0x4", "const/4 v0, 0x8", 1))
         try:
             verify(decoded)

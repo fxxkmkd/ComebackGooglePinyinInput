@@ -177,6 +177,13 @@ def verify(decoded: Path) -> None:
     clear_method = helper.split(".method public clearCandidates()V", 1)[1].split(".end method", 1)[0]
     require("const/4 v0, 0x4" in clear_method,
             "Clearing T9 candidates must hide content while preserving the row's layout space")
+    require("->resetPosition()V" in clear_method and "->scrollTo(II)V" in helper,
+            "Clearing the reading row must return to its first candidate")
+    require("->measureText(Ljava/lang/String;)F" in helper and "->weight:F" in helper,
+            "Reading keys need space for full-size labels and must share any extra width")
+    require("->getScaledTouchSlop()I" in helper and "->scrollBy(II)V" in helper
+            and "ScrollTouchCompat;->markScrolling()V" in helper,
+            "Horizontal dragging must cancel the outer IME key without blocking taps")
     height_method = helper.split(".method private updateHeaderHeight()V", 1)[1].split(".end method", 1)[0]
     require("LayoutParams;->height:I" in height_method
             and "->setReadingRowHeight(I)V" in height_method
