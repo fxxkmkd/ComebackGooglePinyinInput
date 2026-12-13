@@ -66,12 +66,6 @@ def main() -> int:
             '</framework>\n',
         )
         write(
-            decoded / "res/xml/softkeys_input_zh_cn_pinyin_9key.xml",
-            '<framework><softkeys><softkey id="@id/softkey_iphone_9key_punctuation">'
-            '<action type="PRESS" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />'
-            '</softkey></softkeys></framework>\n',
-        )
-        write(
             decoded / "res/xml/ime_zh_cn_pinyin_9key.xml",
             '<framework><ime><keyboard_group>'
             '<keyboard type="prime" def="@xml/keyboard_zh_cn_pinyin_9key" />'

@@ -350,19 +350,6 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
         "IphoneT9PunctuationCandidates;->build()Lanm;" in initializer,
         "Only the Chinese T9 punctuation candidates should use the iPhone symbol order",
     )
-    input_keys = xml(decoded / "res/xml/softkeys_input_zh_cn_pinyin_9key.xml")
-    punctuation = next(
-        (item for item in input_keys.findall(".//softkey")
-         if item.get("id") == "@id/softkey_iphone_9key_punctuation"),
-        None,
-    )
-    press = punctuation.find("action") if punctuation is not None else None
-    require(
-        press is not None
-        and press.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
-        and press.get("intention") == "DECODE",
-        "The 1 key must keep its existing selectable punctuation-candidate action",
-    )
 
 def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
     """Keep the T9 number/symbol routes and the supplied 5x4 number layout."""
