@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
+EXPECTED_T9_PUNCTUATION_ROWS = (
+    (',', ':', '-', '/', '%', '¥'),
+    ('$', '@', '#', '^', '+', '−'),
+    ('×', '÷', '=', '()', '°', '℃'),
+    ('℉', '£', '€'),
+)
+
 EXPECTED_POSITIONS = {
     "@id/iphone_9key_left_123": (0, 0),
     "@id/iphone_9key_punctuation": (0, 1),
@@ -299,13 +308,56 @@ def verify(decoded: Path) -> None:
         ("softkey_iphone_9key_digit_pinyin", "0x7f0f06f2"),
         ("softkey_iphone_9key_digit_more", "0x7f0f06f3"),
         ("softkey_iphone_9key_digit_space", "0x7f0f06f6"),
+        ("softkey_iphone_9key_digit_punctuation", "0x7f0f06f7"),
     )
     for name, value in expected_ids:
         require(name in defined_ids, f"Missing resource ID: {name}")
         require(stable.get(name) == value, f"Wrong stable resource ID: {name}")
 
     verify_native_digit_and_symbol_delete_positions(decoded)
+    verify_t9_punctuation_order(decoded)
 
+
+def verify_t9_punctuation_order(decoded: Path) -> None:
+    """Keep the screenshot order scoped to the Chinese T9 1-key candidate list."""
+    helper = (
+        decoded / "smali/com/google/android/inputmethod/pinyin/"
+        "IphoneT9PunctuationCandidates.smali"
+    ).read_text(encoding="utf-8")
+    encoded_symbols = re.findall(
+        r'^\s*const-string v3, "((?:\\.|[^"\\])*)"$', helper, re.MULTILINE
+    )
+    try:
+        symbols = [json.loads('"' + value + '"') for value in encoded_symbols]
+    except json.JSONDecodeError as error:
+        raise RuntimeError(f"T9 punctuation candidate string is malformed: {error}") from error
+    expected = [symbol for row in EXPECTED_T9_PUNCTUATION_ROWS for symbol in row]
+    require(symbols[:len(expected)] == expected, "The T9 punctuation list must start in the supplied Apple order")
+
+    processor = (
+        decoded / "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
+        "HmmPinyinT9DecodeProcessor.smali"
+    ).read_text(encoding="utf-8")
+    initializer = processor.split(".method static constructor <clinit>()V\n", 1)[1].split(
+        ".end method", 1
+    )[0]
+    require(
+        "IphoneT9PunctuationCandidates;->build()Lanm;" in initializer,
+        "Only the Chinese T9 punctuation candidates should use the iPhone symbol order",
+    )
+    input_keys = xml(decoded / "res/xml/softkeys_input_zh_cn_pinyin_9key.xml")
+    punctuation = next(
+        (item for item in input_keys.findall(".//softkey")
+         if item.get("id") == "@id/softkey_iphone_9key_punctuation"),
+        None,
+    )
+    press = punctuation.find("action") if punctuation is not None else None
+    require(
+        press is not None
+        and press.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
+        and press.get("intention") == "DECODE",
+        "The 1 key must keep its existing selectable punctuation-candidate action",
+    )
 
 def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
     """Keep the T9 number/symbol routes and the supplied 5x4 number layout."""
@@ -424,7 +476,7 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
         "@id/key_pos_non_prime_category_1": "@id/softkey_iphone_9key_left_symbols",
         "@id/key_pos_non_prime_category_2": "@id/softkey_iphone_9key_left_english",
         "@id/key_pos_non_prime_symbol_1": "@id/softkey_non_prime_main_category_emoji",
-        "@id/key_pos_digit_symbol_1": "@id/softkey_iphone_9key_punctuation",
+        "@id/key_pos_digit_symbol_1": "@id/softkey_iphone_9key_digit_punctuation",
         "@id/key_pos_digit_0": "@id/softkey_digit_0",
         "@id/key_pos_space": "@id/softkey_iphone_9key_digit_space",
     }
@@ -471,6 +523,26 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
         require(action_node is not None and action_node.get("keycode") == keycode,
                 f"Wrong digit-page keycode: {key_id}")
         require(action_node.get("data") == data, f"Wrong digit-page destination: {key_id}")
+
+    digit_punctuation = definitions.get("@id/softkey_iphone_9key_digit_punctuation")
+    digit_punctuation_action = digit_punctuation.find("action") if digit_punctuation is not None else None
+    digit_punctuation_label = next(
+        (item for item in digit_punctuation.findall("label")
+         if item.get("location") == "@id/label"),
+        None,
+    ) if digit_punctuation is not None else None
+    require(
+        digit_punctuation_action is not None
+        and digit_punctuation_action.get("keycode") == "PLAIN_TEXT"
+        and digit_punctuation_action.get("intention") == "COMMIT"
+        and digit_punctuation_action.get("data") == ".",
+        "The digit-page punctuation key must commit an ASCII period on tap",
+    )
+    require(
+        digit_punctuation_label is not None
+        and digit_punctuation_label.get("value") == ".,?!",
+        "The digit-page punctuation key must display period first",
+    )
 
     category = xml(decoded / "res/xml/softkeys_non_prime_category.xml")
     emoji = next((item for item in category.findall(".//softkey")

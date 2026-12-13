@@ -20,6 +20,40 @@ from rewrite_elf_16kb import rewrite_native_libraries
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
+    """Use the screenshot's Apple-style order only for the Chinese T9 1-key list."""
+    processor = decoded / (
+        "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
+        "HmmPinyinT9DecodeProcessor.smali"
+    )
+    text = processor.read_text(encoding="utf-8")
+    start = text.index(".method static constructor <clinit>()V\n")
+    end_marker = ".end method"
+    end = text.index(end_marker, start) + len(end_marker)
+    original = text[start:end]
+    replacement = """.method static constructor <clinit>()V
+    .locals 1
+
+    invoke-static {}, Lcom/google/android/inputmethod/pinyin/IphoneT9PunctuationCandidates;->build()Lanm;
+
+    move-result-object v0
+
+    sput-object v0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->a:Lanm;
+
+    return-void
+.end method"""
+    if "IphoneT9PunctuationCandidates;->build()Lanm;" in original:
+        raise RuntimeError("The iPhone T9 punctuation order is already patched")
+    processor.write_text(text[:start] + replacement + text[end:], encoding="utf-8", newline="")
+
+    helper = ROOT / "patches/smali/IphoneT9PunctuationCandidates.smali"
+    destination = decoded / "smali/com/google/android/inputmethod/pinyin/IphoneT9PunctuationCandidates.smali"
+    if destination.exists():
+        raise RuntimeError(f"Refusing to overwrite existing helper: {destination}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(helper, destination)
+
+
 def patch_iphone_nine_key_layout(decoded: Path) -> None:
     """Align the Chinese 9-key controls to the supplied iPhone reference."""
     layout = decoded / "res/layout/keyboard_9key_input_area.xml"
@@ -87,6 +121,8 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
             raise RuntimeError(f"Refusing to overwrite existing helper: {destination}")
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(helper, destination)
+
+    patch_iphone_t9_punctuation_candidates(decoded)
 
     # The native digit page uses a scrolling arithmetic list on the left and
     # a separate bottom row. Replace that body with the same 5x4 geometry as
@@ -197,6 +233,7 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     <item type="id" name="softkey_iphone_9key_digit_pinyin" />
     <item type="id" name="softkey_iphone_9key_digit_more" />
     <item type="id" name="softkey_iphone_9key_digit_space" />
+    <item type="id" name="softkey_iphone_9key_digit_punctuation" />
 </resources>""")
     public = decoded / "res/values/public.xml"
     replace_once(public, "</resources>", """    <public type="id" name="iphone_9key_left_123" id="0x7f0f06eb" />
@@ -211,6 +248,7 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     <public type="id" name="softkey_iphone_9key_digit_pinyin" id="0x7f0f06f2" />
     <public type="id" name="softkey_iphone_9key_digit_more" id="0x7f0f06f3" />
     <public type="id" name="softkey_iphone_9key_digit_space" id="0x7f0f06f6" />
+    <public type="id" name="softkey_iphone_9key_digit_punctuation" id="0x7f0f06f7" />
 </resources>""")
 
     function_keys = decoded / "res/xml/softkeys_function.xml"
@@ -244,6 +282,12 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
       <action type="PRESS" keycode="SPACE" data=" " />
       <label location="@id/label" value="空格" />
     </softkey>
+    <softkey id="@id/softkey_iphone_9key_digit_punctuation" layout="@layout/softkey_label_9key_1" popup_timing="ON_GESTURE" content_description="@string/ninekey_1_key_content_desc">
+      <action type="PRESS" keycode="PLAIN_TEXT" intention="COMMIT" data="." popup_label="." />
+      <action type="LONG_PRESS" data="1" keycode="KEYCODE_1" intention="COMMIT" popup_label="1" popup_layout="@layout/popup_square_bubble" />
+      <label location="@id/label" value=".,?!" />
+      <label location="@id/label_sup" value="1" />
+    </softkey>
 </softkeys>"""
     function_definitions = function_definitions.replace("__YEN__", chr(0xffe5))
     replace_once(function_keys, "</softkeys>", function_definitions)
@@ -259,7 +303,7 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
         <mapping view_id="@id/key_pos_non_prime_category_1" key_id="@id/softkey_iphone_9key_left_symbols" />
         <mapping view_id="@id/key_pos_non_prime_category_2" key_id="@id/softkey_iphone_9key_left_english" />
         <mapping view_id="@id/key_pos_non_prime_symbol_1" key_id="@id/softkey_non_prime_main_category_emoji" />
-        <mapping view_id="@id/key_pos_digit_symbol_1" key_id="@id/softkey_iphone_9key_punctuation" />
+        <mapping view_id="@id/key_pos_digit_symbol_1" key_id="@id/softkey_iphone_9key_digit_punctuation" />
         <mapping view_id="@id/key_pos_space" key_id="@id/softkey_iphone_9key_digit_space" />
         <mapping view_id="@id/key_pos_digit_0" key_id="@id/softkey_digit_0" />
     </key_mapping>

@@ -66,6 +66,12 @@ def main() -> int:
             '</framework>\n',
         )
         write(
+            decoded / "res/xml/softkeys_input_zh_cn_pinyin_9key.xml",
+            '<framework><softkeys><softkey id="@id/softkey_iphone_9key_punctuation">'
+            '<action type="PRESS" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />'
+            '</softkey></softkeys></framework>\n',
+        )
+        write(
             decoded / "res/xml/ime_zh_cn_pinyin_9key.xml",
             '<framework><ime><keyboard_group>'
             '<keyboard type="prime" def="@xml/keyboard_zh_cn_pinyin_9key" />'
@@ -238,6 +244,20 @@ def main() -> int:
             '</softkey></softkeys></framework>\n',
         )
 
+        processor = decoded / (
+            "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
+            "HmmPinyinT9DecodeProcessor.smali"
+        )
+        write(
+            processor,
+            ".class public Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;\n"
+            ".field private static a:Lanm;\n"
+            ".method static constructor <clinit>()V\n"
+            "    .locals 1\n"
+            "    return-void\n"
+            ".end method\n",
+        )
+
         patch_iphone_nine_key_layout(decoded)
         keyboard_path = decoded / "res/xml/keyboard_zh_cn_pinyin_9key.xml"
         keyboard_text = keyboard_path.read_text(encoding="utf-8").replace(
@@ -250,6 +270,28 @@ def main() -> int:
             (ROOT / "patches/res/layout/keyboard_iphone_t9_header.xml").read_text(encoding="utf-8"),
         )
         verify(decoded)
+
+        # Keep the screenshot-specific punctuation order and reject drift.
+        punctuation_helper = decoded / (
+            "smali/com/google/android/inputmethod/pinyin/"
+            "IphoneT9PunctuationCandidates.smali"
+        )
+        correct_punctuation_helper = punctuation_helper.read_text(encoding="utf-8")
+        write(
+            punctuation_helper,
+            correct_punctuation_helper.replace(
+                'const-string v3, "' + chr(0xb0) + '"',
+                'const-string v3, "x"',
+                1,
+            ),
+        )
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a changed T9 punctuation order")
+        write(punctuation_helper, correct_punctuation_helper)
 
         # Regressions: a collapsing empty row, putting candidates back into BODY,
         # a display-only label, or a header disconnected from native selection.
