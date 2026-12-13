@@ -327,12 +327,17 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
     encoded_symbols = re.findall(
         r'^\s*const-string v3, "((?:\\.|[^"\\])*)"$', helper, re.MULTILINE
     )
-    try:
-        symbols = [json.loads('"' + value + '"') for value in encoded_symbols]
-    except json.JSONDecodeError as error:
-        raise RuntimeError(f"T9 punctuation candidate string is malformed: {error}") from error
     expected = [symbol for row in EXPECTED_T9_PUNCTUATION_ROWS for symbol in row]
-    require(symbols[:len(expected)] == expected, "The T9 punctuation list must start in the supplied Apple order")
+    require(len(encoded_symbols) >= len(expected), "The T9 punctuation candidate list is incomplete")
+    # Apktool escapes non-ASCII DEX strings as Smali \uXXXX literals. Decode
+    # only the ordered prefix under test; later native candidates can include
+    # Smali escapes that are not JSON escapes (for example apostrophes).
+    symbols = [
+        re.sub(r"(?<!\\)\\u([0-9a-fA-F]{4})",
+               lambda match: chr(int(match.group(1), 16)), value)
+        for value in encoded_symbols[:len(expected)]
+    ]
+    require(symbols == expected, "The T9 punctuation list must start in the supplied Apple order")
 
     processor = (
         decoded / "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"

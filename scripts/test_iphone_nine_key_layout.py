@@ -271,12 +271,19 @@ def main() -> int:
         )
         verify(decoded)
 
-        # Keep the screenshot-specific punctuation order and reject drift.
+        # Final APK disassembly may represent DEX Unicode as Smali \uXXXX.
         punctuation_helper = decoded / (
             "smali/com/google/android/inputmethod/pinyin/"
             "IphoneT9PunctuationCandidates.smali"
         )
         correct_punctuation_helper = punctuation_helper.read_text(encoding="utf-8")
+        apktool_style_helper = correct_punctuation_helper.replace(
+            chr(0xb0), r"\u00b0"
+        )
+        write(punctuation_helper, apktool_style_helper)
+        verify(decoded)
+
+        # Keep the screenshot-specific punctuation order and reject drift.
         write(
             punctuation_helper,
             correct_punctuation_helper.replace(
