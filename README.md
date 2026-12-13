@@ -1,7 +1,7 @@
 <div align="center">
   <img src="images/icon.png" width="120" alt="Google 拼音输入法图标">
 
-  # Google 拼音输入法 创造性 AI 版
+  # Google 拼音输入法 苹果风味T9版
 
   **Comeback Google Pinyin Input**
 </div>
