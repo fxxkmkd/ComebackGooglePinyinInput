@@ -217,22 +217,9 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
         'class=".keyboard.T9Keyboard"',
         'class="com.google.android.inputmethod.pinyin.IphoneT9Keyboard"',
     )
-    candidates_layout = decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml"
-    replace_once(
-        candidates_layout,
-        '<LinearLayout style="@style/BodyInner.Candidates"',
-        '<com.google.android.inputmethod.pinyin.IphoneT9CandidatesBodyView style="@style/BodyInner.Candidates"',
-    )
-    replace_once(
-        candidates_layout,
-        "</LinearLayout>",
-        "</com.google.android.inputmethod.pinyin.IphoneT9CandidatesBodyView>",
-    )
-
     for name in (
         "HorizontalReadingTextCandidateHolderView",
         "IphoneT9Keyboard",
-        "IphoneT9CandidatesBodyView",
         "T9HeaderView",
     ):
         helper = ROOT / f"patches/smali/{name}.smali"

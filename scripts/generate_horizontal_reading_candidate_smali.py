@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 NAMES = (
     "HorizontalReadingTextCandidateHolderView",
     "IphoneT9Keyboard",
-    "IphoneT9CandidatesBodyView",
     "T9HeaderView",
 )
 SOURCES = [ROOT / f"patches/java/com/google/android/inputmethod/pinyin/{name}.java" for name in NAMES]

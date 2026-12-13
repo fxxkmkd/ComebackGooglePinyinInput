@@ -291,11 +291,10 @@ def main() -> int:
         )
         verify(decoded)
         candidate_body = (decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml").read_text(encoding="utf-8")
-        if "IphoneT9CandidatesBodyView" not in candidate_body:
-            raise AssertionError("Expanded T9 symbol panel must use the swipe-linked left rail")
-        swipe_helper = (decoded / "smali/com/google/android/inputmethod/pinyin/IphoneT9CandidatesBodyView.smali").read_text(encoding="utf-8")
-        if "dispatchTouchEvent" not in swipe_helper or "0x7f0f02bd" not in swipe_helper or "0x7f0f02be" not in swipe_helper:
-            raise AssertionError("Left-rail swipe must forward to the pageable symbol grid")
+        if "<LinearLayout style=\"@style/BodyInner.Candidates\"" not in candidate_body:
+            raise AssertionError("T9 must retain its native candidate container for platform inflation")
+        if "IphoneT9CandidatesBodyView" in candidate_body:
+            raise AssertionError("The experimental custom candidate container must not ship")
 
         function_keys = decoded / "res/xml/softkeys_function.xml"
         correct_actions = function_keys.read_text(encoding="utf-8")

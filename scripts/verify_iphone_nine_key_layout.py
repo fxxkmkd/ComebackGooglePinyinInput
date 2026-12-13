@@ -112,18 +112,18 @@ def verify(decoded: Path) -> None:
 
     candidate_body = xml(decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml")
     require(
-        candidate_body.tag == "com.google.android.inputmethod.pinyin.IphoneT9CandidatesBodyView",
-        "The expanded T9 candidate panel must let the left rail page with the symbol grid",
+        candidate_body.tag == "LinearLayout",
+        "The Chinese T9 candidate panel must keep the platform-native container for reliable IME inflation",
     )
-    swipe_helper = (decoded / (
-        "smali/com/google/android/inputmethod/pinyin/"
-        "IphoneT9CandidatesBodyView.smali"
-    )).read_text(encoding="utf-8")
-    require("0x7f0f02be" in swipe_helper and "0x7f0f02bd" in swipe_helper,
-            "The linked swipe region must contain the native left rail and pageable grid")
-    require("dispatchTouchEvent(Landroid/view/MotionEvent;)Z" in swipe_helper
-            and "View;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z" in swipe_helper,
-            "A horizontal swipe beginning in the left rail must page the symbol grid")
+    candidate_includes = [item.get("layout") for item in candidate_body.findall("include")]
+    require(
+        candidate_includes == [
+            "@layout/keyboard_candidates_body_inner_reading_text_candidates_with_function_key_panel",
+            "@layout/keyboard_candidates_body_inner_pageable_candidates_panel",
+            "@layout/keyboard_candidates_body_inner_9key_right_panel",
+        ],
+        "The T9 candidate panel must retain its native candidate and function-key children",
+    )
 
     body = xml(decoded / "res/layout/keyboard_9key_body_inner.xml")
     require(
