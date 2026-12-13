@@ -630,6 +630,29 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
     )
 
 
+def verify_symbol_theme(decoded: Path) -> None:
+    """Check the shipped palette against the native candidate styles and DEX resource ID."""
+    palette = xml(decoded / "res/layout/keyboard_symbol_palette.xml")
+    styles = xml(decoded / "res/values/styles.xml")
+    require(palette.tag == "FrameLayout" and len(palette) == 1 and palette[0].tag == "TextView",
+            "Symbol panel needs a background and a single candidate label")
+    for node, style, attribute in ((palette, "BodyInner.Candidates", "background"),
+                                   (palette[0], "Label.Candidate", "textColor")):
+        native = styles.find(f"style[@name='{style}']")
+        for key in ("tag", attribute):
+            value = native.findtext(f"item[@name='android:{key}']")
+            require(value and node.get(ANDROID + key) == value,
+                    f"Symbol {key} must match {style} for the active keyboard theme")
+    resource = xml(decoded / "res/values/public.xml").find(
+        "public[@type='layout'][@name='keyboard_symbol_palette']")
+    panel = (decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali").read_text(encoding="utf-8")
+    constructor = panel.split(".method private constructor <init>(", 1)[1].split(".end method", 1)[0]
+    require(resource is not None and resource.get("id") in constructor
+            and "LayoutInflater;->from(" in constructor and "->getTextColors()" in constructor
+            and "->getBackground()" in constructor and "->uiMode:I" not in panel,
+            "Symbol colors must come from the keyboard palette at each opening")
+
+
 def verify_reading_candidate_selection(decoded: Path) -> None:
     """Check the packaged native path from the HEADER holder to the IME decoder."""
     framework = decoded / "smali/com/google/android/apps/inputmethod/libs/framework"
@@ -664,6 +687,7 @@ def main() -> int:
     args = parser.parse_args()
     verify(args.decoded)
     verify_reading_candidate_selection(args.decoded)
+    verify_symbol_theme(args.decoded)
     print("iPhone nine-key positions and actions verified")
     return 0
 

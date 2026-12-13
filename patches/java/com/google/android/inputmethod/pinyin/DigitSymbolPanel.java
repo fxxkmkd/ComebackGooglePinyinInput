@@ -1,8 +1,9 @@
 package com.google.android.inputmethod.pinyin;
 
-import android.content.res.Configuration;
+import android.content.res.ColorStateList;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
@@ -24,6 +25,7 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         ", . : ; ? !", "｜ | ← ↑ → ↓", "\" ' … ￥ ＄ ￡", "＋ － ／ ＼ ＝ °", "＊ ＃ ＠ ％ ＆ ＿"
     };
     private static final String PAIR_OPENERS = "“‘（《〈「『〔【［[｛{(<";
+    private static final int SYMBOL_PALETTE = 0x7f0401ce;
     private static final int HEADER_GROUP = 0x7f0f0050;
     private final GoogleInputMethodService ime;
     private final InputConnection connection;
@@ -33,7 +35,7 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
     private int rowHeight;
     private int pageHeight;
     private int topInset;
-    private final int foreground;
+    private final ColorStateList foreground;
     private TextView arrow;
 
     private DigitSymbolPanel(GoogleInputMethodService service, View area, String pending) {
@@ -44,10 +46,12 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         setOrientation(VERTICAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setClickable(true);
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        foreground = dark ? 0xfff2f2f7 : 0xff161619;
-        setBackgroundColor(dark ? 0xff202023 : 0xfff3f3f6);
+        // The IME inflater applies the active keyboard style sheet, including
+        // fixed themes and the currently selected automatic or dynamic palette.
+        ViewGroup palette = (ViewGroup) LayoutInflater.from(service).inflate(
+                SYMBOL_PALETTE, null, false);
+        foreground = ((TextView) palette.getChildAt(0)).getTextColors();
+        setBackground(palette.getBackground());
         View header = area.findViewById(HEADER_GROUP);
         int height = header != null && header.getHeight() > 0 ? header.getHeight()
                 : Math.round(getResources().getDisplayMetrics().density * 40);

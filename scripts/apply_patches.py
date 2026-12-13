@@ -299,7 +299,8 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
     <item type="id" name="softkey_iphone_9key_digit_punctuation" />
 </resources>""")
     public = decoded / "res/values/public.xml"
-    replace_once(public, "</resources>", """    <public type="id" name="iphone_9key_left_123" id="0x7f0f06eb" />
+    replace_once(public, "</resources>", """    <public type="layout" name="keyboard_symbol_palette" id="0x7f0401ce" />
+    <public type="id" name="iphone_9key_left_123" id="0x7f0f06eb" />
     <public type="id" name="iphone_9key_left_symbol" id="0x7f0f06ec" />
     <public type="id" name="iphone_9key_left_english" id="0x7f0f06ed" />
     <public type="id" name="iphone_9key_punctuation" id="0x7f0f06ee" />
