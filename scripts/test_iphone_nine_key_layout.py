@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import sys
 import tempfile
 
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from apply_patches import patch_iphone_nine_key_layout
-from verify_iphone_nine_key_layout import verify
+from verify_iphone_nine_key_layout import decode_smali_string, verify
 
 
 def write(path: Path, content: str) -> None:
@@ -22,6 +23,15 @@ def write(path: Path, content: str) -> None:
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="iphone-nine-key-") as temp_dir:
         decoded = Path(temp_dir)
+        write(
+            decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml",
+            '<LinearLayout style="@style/BodyInner.Candidates" '
+            'xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            '    <include layout="@layout/keyboard_candidates_body_inner_reading_text_candidates_with_function_key_panel" />\n'
+            '    <include layout="@layout/keyboard_candidates_body_inner_pageable_candidates_panel" />\n'
+            '    <include layout="@layout/keyboard_candidates_body_inner_9key_right_panel" />\n'
+            '</LinearLayout>\n',
+        )
         write(
             decoded / "res/layout/keyboard_9key_body_inner.xml",
             '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" '
@@ -249,6 +259,22 @@ def main() -> int:
             ".method static constructor <clinit>()V\n"
             "    .locals 1\n"
             "    return-void\n"
+            ".end method\n"
+            ".method protected onHandleEvent(Lcom/google/android/apps/inputmethod/libs/framework/core/Event;)Z\n"
+            "    .locals 5\n"
+            "    iget-object v0, p1, Lcom/google/android/apps/inputmethod/libs/framework/core/Event;->a:[Lcom/google/android/apps/inputmethod/libs/framework/core/KeyData;\n"
+            "    :pswitch_0\n"
+            "    invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->finishComposing()V\n"
+            "    sget-object v0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->a:Lanm;\n"
+            "    invoke-virtual {v0}, Lanm;->iterator()Ljava/util/Iterator;\n"
+            "    move-result-object v0\n"
+            "    invoke-virtual {p0, v0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->updateTextCandidates(Ljava/util/Iterator;)V\n"
+            "    move v0, v1\n"
+            "    goto :goto_0\n"
+            "    :cond_1\n"
+            "    return v0\n"
+            "    :goto_0\n"
+            "    return v0\n"
             ".end method\n",
         )
 
@@ -264,6 +290,69 @@ def main() -> int:
             (ROOT / "patches/res/layout/keyboard_iphone_t9_header.xml").read_text(encoding="utf-8"),
         )
         verify(decoded)
+        candidate_body = (decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml").read_text(encoding="utf-8")
+        if "IphoneT9CandidatesBodyView" not in candidate_body:
+            raise AssertionError("Expanded T9 symbol panel must use the swipe-linked left rail")
+        swipe_helper = (decoded / "smali/com/google/android/inputmethod/pinyin/IphoneT9CandidatesBodyView.smali").read_text(encoding="utf-8")
+        if "dispatchTouchEvent" not in swipe_helper or "0x7f0f02bd" not in swipe_helper or "0x7f0f02be" not in swipe_helper:
+            raise AssertionError("Left-rail swipe must forward to the pageable symbol grid")
+
+        function_keys = decoded / "res/xml/softkeys_function.xml"
+        correct_actions = function_keys.read_text(encoding="utf-8")
+        digit_action = (
+            'id="@id/softkey_iphone_9key_digit_punctuation" layout="@layout/softkey_label_9key_1" popup_timing="ON_GESTURE" content_description="@string/ninekey_1_key_content_desc">\n'
+            '      <action type="PRESS" data="iphone_digit_symbols_replace_period" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />\n'
+            '      <action type="LONG_PRESS" data="iphone_digit_symbols" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />'
+        )
+        period_only_action = (
+            'id="@id/softkey_iphone_9key_digit_punctuation" layout="@layout/softkey_label_9key_1" popup_timing="ON_GESTURE" content_description="@string/ninekey_1_key_content_desc">\n'
+            '      <action type="PRESS" data="." keycode="PERIOD" intention="COMMIT" popup_label="." />\n'
+            '      <action type="LONG_PRESS" data="iphone_digit_symbols" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />'
+        )
+        wrong_digit_action = correct_actions.replace(digit_action, period_only_action)
+        if wrong_digit_action == correct_actions:
+            raise AssertionError("The test did not find the digit-page punctuation action")
+        write(function_keys, wrong_digit_action)
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a digit-page period key without its symbol dropdown")
+        write(function_keys, correct_actions)
+        wrong_marker = correct_actions.replace(
+            'data="iphone_digit_symbols_replace_period" keycode="SHOW_PUNCTUATION_CANDIDATES"',
+            'data="wrong_symbols_replace_period" keycode="SHOW_PUNCTUATION_CANDIDATES"',
+        )
+        write(function_keys, wrong_marker)
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted the wrong digit-page symbol-list selector")
+        write(function_keys, correct_actions)
+
+        processor_path = decoded / (
+            "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
+            "HmmPinyinT9DecodeProcessor.smali"
+        )
+        correct_processor = processor_path.read_text(encoding="utf-8")
+        missing_replacement = correct_processor.replace(
+            "ProcessMessage;->a(Ljava/lang/CharSequence;",
+            "ProcessMessage;->commitText(Ljava/lang/CharSequence;",
+            1,
+        )
+        if missing_replacement == correct_processor:
+            raise AssertionError("The test did not find the candidate replacement hook")
+        write(processor_path, missing_replacement)
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted candidates that do not replace the period")
+        write(processor_path, correct_processor)
 
         # Final APK disassembly may represent DEX Unicode as Smali \uXXXX.
         punctuation_helper = decoded / (
@@ -271,9 +360,13 @@ def main() -> int:
             "IphoneT9PunctuationCandidates.smali"
         )
         correct_punctuation_helper = punctuation_helper.read_text(encoding="utf-8")
-        apktool_style_helper = correct_punctuation_helper.replace(
-            chr(0xb0), r"\u00b0"
-        )
+        apktool_style_helper = re.sub(
+            r'(?m)^(\s*const-string v3, ")(.*)(")$',
+            lambda match: match.group(1) + match.group(2).replace("'", r"\'") + match.group(3),
+            correct_punctuation_helper,
+        ).replace(chr(0xb0), r"\u00b0")
+        if decode_smali_string(r"\'") != "'":
+            raise AssertionError("Verifier must decode Apktool's escaped apostrophe")
         write(punctuation_helper, apktool_style_helper)
         verify(decoded)
 

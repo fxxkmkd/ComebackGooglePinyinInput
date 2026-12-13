@@ -12,10 +12,25 @@ import xml.etree.ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 EXPECTED_T9_PUNCTUATION_ROWS = (
+    ('°', '?', '!', '……', '~', '#'),
+    (':', '、', '“”', "''", '()', '-'),
+    ('—', ';', '@', '*', '_', '~'),
+    ('%', '&', '.', '·', '/', '\\'),
+    ('《》', '〈〉', '「」', '『』', '【】', '〔〕'),
+    ('[]', '［］', '{}', '｛｝', '()', '<>'),
+    ('+', '−', '×', '÷', '=', '^'),
+    ('¥', '$', '£', '€', '℃', '°F'),
+    (',', '.', ':', ';', '?', '!'),
+    ('|', '¦', '←', '↑', '→', '↓'),
+    ('"', "'", '…', '¥', '$', '£'),
+    ('+', '−', '/', '\\', '=', '°'),
+    ('*', '#', '@', '%', '&', '—'),
+)
+EXPECTED_DIGIT_PUNCTUATION_ROWS = (
     (',', ':', '-', '/', '%', '¥'),
     ('$', '@', '#', '^', '+', '−'),
     ('×', '÷', '=', '()', '°', '℃'),
-    ('℉', '£', '€'),
+    ('°F', '£', '€'),
 )
 
 EXPECTED_POSITIONS = {
@@ -94,6 +109,21 @@ def verify(decoded: Path) -> None:
     require("@id/key_pos_ime_action" not in views, "A duplicate enter key remains")
     require("@id/key_pos_digit_0" not in views, "Zero must remain a long-press on the pinyin space key")
     require("@id/key_pos_9key_1" not in views, "The custom 1-mark key must not be duplicated")
+
+    candidate_body = xml(decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml")
+    require(
+        candidate_body.tag == "com.google.android.inputmethod.pinyin.IphoneT9CandidatesBodyView",
+        "The expanded T9 candidate panel must let the left rail page with the symbol grid",
+    )
+    swipe_helper = (decoded / (
+        "smali/com/google/android/inputmethod/pinyin/"
+        "IphoneT9CandidatesBodyView.smali"
+    )).read_text(encoding="utf-8")
+    require("0x7f0f02be" in swipe_helper and "0x7f0f02bd" in swipe_helper,
+            "The linked swipe region must contain the native left rail and pageable grid")
+    require("dispatchTouchEvent(Landroid/view/MotionEvent;)Z" in swipe_helper
+            and "View;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z" in swipe_helper,
+            "A horizontal swipe beginning in the left rail must page the symbol grid")
 
     body = xml(decoded / "res/layout/keyboard_9key_body_inner.xml")
     require(
@@ -318,6 +348,11 @@ def verify(decoded: Path) -> None:
     verify_t9_punctuation_order(decoded)
 
 
+def decode_smali_string(value: str) -> str:
+    """Decode the string escapes emitted by Apktool's Smali disassembler."""
+    return json.loads('"' + value.replace("\\'", "'") + '"')
+
+
 def verify_t9_punctuation_order(decoded: Path) -> None:
     """Keep the screenshot order scoped to the Chinese T9 1-key candidate list."""
     helper = (
@@ -328,15 +363,10 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
         r'^\s*const-string v3, "((?:\\.|[^"\\])*)"$', helper, re.MULTILINE
     )
     expected = [symbol for row in EXPECTED_T9_PUNCTUATION_ROWS for symbol in row]
-    require(len(encoded_symbols) >= len(expected), "The T9 punctuation candidate list is incomplete")
-    # Apktool escapes non-ASCII DEX strings as Smali \uXXXX literals. Decode
-    # only the ordered prefix under test; later native candidates can include
-    # Smali escapes that are not JSON escapes (for example apostrophes).
-    symbols = [
-        re.sub(r"(?<!\\)\\u([0-9a-fA-F]{4})",
-               lambda match: chr(int(match.group(1), 16)), value)
-        for value in encoded_symbols[:len(expected)]
-    ]
+    require(len(encoded_symbols) == len(expected), "The T9 punctuation candidate list must match all supplied rows")
+    # Decode Smali escaped quotes, backslashes, and Apktool's \uXXXX Unicode
+    # output before comparing the complete row-major list.
+    symbols = [decode_smali_string(value) for value in encoded_symbols]
     require(symbols == expected, "The T9 punctuation list must start in the supplied Apple order")
 
     processor = (
@@ -348,7 +378,45 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
     )[0]
     require(
         "IphoneT9PunctuationCandidates;->build()Lanm;" in initializer,
-        "Only the Chinese T9 punctuation candidates should use the iPhone symbol order",
+        "The Chinese T9 1-key must use its full 13-row symbol order",
+    )
+
+    digit_helper = (
+        decoded / "smali/com/google/android/inputmethod/pinyin/"
+        "IphoneDigitPunctuationCandidates.smali"
+    ).read_text(encoding="utf-8")
+    digit_encoded = re.findall(
+        r'^\s*const-string v3, "((?:\\.|[^"\\])*)"$', digit_helper, re.MULTILINE
+    )
+    digit_expected = [symbol for row in EXPECTED_DIGIT_PUNCTUATION_ROWS for symbol in row]
+    digit_symbols = [decode_smali_string(value) for value in digit_encoded]
+    require(digit_symbols == digit_expected,
+            "The digit-page popup must keep its separate four-row symbol order")
+
+    event = processor.split(".method protected onHandleEvent(", 1)[1].split(
+        ".end method", 1
+    )[0]
+    require(
+        'const-string v3, "iphone_digit_symbols"' in event
+        and 'const-string v3, "iphone_digit_symbols_replace_period"' in event
+        and "IphoneDigitPunctuationCandidates;->build()Lanm;" in event,
+        "The digit-page tap and long-press must route to their own punctuation list",
+    )
+    require(
+        'const-string v0, "."' in event
+        and "AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V" in event
+        and "mDigitPunctuationReplacementPending:Z" in event,
+        "Tapping the digit-page punctuation key must commit a replaceable period",
+    )
+    selection = processor.split(
+        ".method public onSelectTextCandidate(", 1
+    )[1].split(".end method", 1)[0]
+    require(
+        "ProcessMessage;->a(Ljava/lang/CharSequence;Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;Ljava/lang/Object;)Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;" in selection
+        and "mImeProcessorDelegate:Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;" in selection
+        and "->processMessage(Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;)Z" in selection
+        and "updateImeDelegate()V" in selection,
+        "Selecting a digit-page symbol must replace the preceding period and close the candidate strip",
     )
 
 def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
@@ -517,23 +585,34 @@ def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
         require(action_node.get("data") == data, f"Wrong digit-page destination: {key_id}")
 
     digit_punctuation = definitions.get("@id/softkey_iphone_9key_digit_punctuation")
-    digit_punctuation_action = digit_punctuation.find("action") if digit_punctuation is not None else None
+    digit_punctuation_actions = {
+        item.get("type"): item for item in digit_punctuation.findall("action")
+    } if digit_punctuation is not None else {}
+    digit_press = digit_punctuation_actions.get("PRESS")
+    digit_long_press = digit_punctuation_actions.get("LONG_PRESS")
     digit_punctuation_label = next(
         (item for item in digit_punctuation.findall("label")
          if item.get("location") == "@id/label"),
         None,
     ) if digit_punctuation is not None else None
     require(
-        digit_punctuation_action is not None
-        and digit_punctuation_action.get("keycode") == "PLAIN_TEXT"
-        and digit_punctuation_action.get("intention") == "COMMIT"
-        and digit_punctuation_action.get("data") == ".",
-        "The digit-page punctuation key must commit an ASCII period on tap",
+        digit_press is not None
+        and digit_press.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
+        and digit_press.get("data") == "iphone_digit_symbols_replace_period"
+        and digit_press.get("intention") == "DECODE",
+        "Tapping the digit-page punctuation key must insert a period and show replaceable candidates",
+    )
+    require(
+        digit_long_press is not None
+        and digit_long_press.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES"
+        and digit_long_press.get("intention") == "DECODE"
+        and digit_long_press.get("data") == "iphone_digit_symbols",
+        "Long-pressing the digit-page punctuation key must open its native symbol list",
     )
     require(
         digit_punctuation_label is not None
-        and digit_punctuation_label.get("value") == ".,?!",
-        "The digit-page punctuation key must display period first",
+        and digit_punctuation_label.get("value") == ",.?!",
+        "The digit-page 1 key must show the same punctuation label as T9",
     )
 
     category = xml(decoded / "res/xml/softkeys_non_prime_category.xml")
