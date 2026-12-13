@@ -8,27 +8,39 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.google.android.apps.inputmethod.libs.framework.core.GoogleInputMethodService;
 
-/** A digit-page strip above the keys. The non-prime keyboard has no candidates controller. */
+/** Shared symbol strip. T9 and the digit keyboard keep separate rows and defaults. */
 public final class DigitSymbolPanel extends LinearLayout implements View.OnClickListener {
     private static final String[] ROWS = {
         ", : - / % ¥", "$ @ # ^ + −", "× ÷ = () ° ℃", "°F £ €"
     };
+    private static final String[] T9_ROWS = {
+        "， 。 ！ …… ～ #", "： 、 “” ‘’ （） -", "—— ； @ * _ ~", "% & · • / \\",
+        "《》 〈〉 「」 『』 〔〕 【】", "［］ [] ｛｝ {} () <>", "+ − × ÷ = ^", "¥ $ £ € °C °F",
+        ", . : ; ? !", "｜ | ← ↑ → ↓", "\" ' … ￥ ＄ ￡", "＋ － ／ ＼ ＝ °", "＊ ＃ ＠ ％ ＆ ＿"
+    };
+    private static final String PAIR_OPENERS = "“‘（《〈「『〔【［[｛{(<";
     private static final int HEADER_GROUP = 0x7f0f0050;
     private final GoogleInputMethodService ime;
     private final InputConnection connection;
-    private final boolean replacePeriod;
+    private final String pending;
+    private ScrollView page;
+    private boolean expanded;
+    private int rowHeight;
+    private int pageHeight;
+    private int topInset;
     private final int foreground;
     private TextView arrow;
 
-    private DigitSymbolPanel(GoogleInputMethodService service, View area, boolean replace) {
+    private DigitSymbolPanel(GoogleInputMethodService service, View area, String pending) {
         super(area.getContext());
         ime = service;
         connection = service.getCurrentInputConnection();
-        replacePeriod = replace;
+        this.pending = pending;
         setOrientation(VERTICAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setClickable(true);
@@ -39,6 +51,32 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         View header = area.findViewById(HEADER_GROUP);
         int height = header != null && header.getHeight() > 0 ? header.getHeight()
                 : Math.round(getResources().getDisplayMetrics().density * 40);
+        if ("，".equals(pending)) {
+            // The reserved pinyin preview stays above the strip. Every symbol,
+            // including the first column and top row, scrolls in the same view.
+            int normal = Math.round(getResources().getDisplayMetrics().density * 40);
+            rowHeight = Math.min(height, normal);
+            topInset = Math.max(0, height - rowHeight);
+            pageHeight = Math.max(rowHeight, area.getHeight() - topInset
+                    - area.getPaddingTop() - area.getPaddingBottom());
+            setOrientation(HORIZONTAL);
+            setWeightSum(7);
+            page = new ScrollView(getContext());
+            LinearLayout grid = new LinearLayout(getContext());
+            grid.setOrientation(VERTICAL);
+            page.addView(grid, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT));
+            for (String symbols : T9_ROWS) {
+                LinearLayout row = new LinearLayout(getContext());
+                for (String symbol : symbols.split(" ")) cell(row, symbol);
+                grid.addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, rowHeight));
+            }
+            addView(page, new LayoutParams(0, rowHeight, 6));
+            arrow = cell(this, "");
+            arrow.getLayoutParams().height = rowHeight;
+            expand(false);
+            return;
+        }
         height = Math.max(1, Math.min(height, area.getHeight() / ROWS.length));
         for (int i = 0; i < ROWS.length; i++) {
             LinearLayout row = new LinearLayout(getContext());
@@ -47,7 +85,7 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
             if (i == 0) arrow = cell(row, "");
             addView(row, new LayoutParams(LayoutParams.MATCH_PARENT, height));
         }
-        expand(!replace);
+        expand(pending == null);
     }
 
     private TextView cell(LinearLayout row, String text) {
@@ -63,14 +101,27 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
     }
 
     private void expand(boolean expanded) {
+        this.expanded = expanded;
         arrow.setText(expanded ? "︿" : "﹀");
         arrow.setContentDescription(expanded ? "收起符号" : "展开符号");
+        if (page != null) {
+            ViewGroup grid = (ViewGroup) page.getChildAt(0);
+            if (!expanded) page.scrollTo(0, 0);
+            for (int i = 1; i < grid.getChildCount(); i++) {
+                grid.getChildAt(i).setVisibility(expanded ? VISIBLE : GONE);
+            }
+            ViewGroup.LayoutParams params = page.getLayoutParams();
+            params.height = expanded ? pageHeight : rowHeight;
+            page.setLayoutParams(params);
+            return;
+        }
         for (int i = 1; i < getChildCount(); i++) {
             getChildAt(i).setVisibility(expanded ? VISIBLE : GONE);
         }
     }
 
     public static void dismiss(GoogleInputMethodService service) {
+        service.t9CommaPending = false;
         DigitSymbolPanel panel = service.digitSymbolPanel;
         service.digitSymbolPanel = null;
         if (panel != null && panel.getParent() instanceof ViewGroup) {
@@ -82,28 +133,49 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         dismiss(service);
         if (service.getCurrentInputConnection() == null) return;
         if (replace) service.commitText(".", false, 1);
+        attach(service, replace ? "." : null);
+    }
+
+    // The T9 decoder finishes a pending syllable before committing the comma.
+    public static void afterCommit(GoogleInputMethodService service, CharSequence text) {
+        if (service.t9CommaPending && TextUtils.equals("，", text)) {
+            service.t9CommaPending = false;
+            attach(service, "，");
+        }
+    }
+
+    private static void attach(GoogleInputMethodService service, String pending) {
         View area = service.getKeyboardArea();
         if (!(area instanceof FrameLayout)) return;
-        DigitSymbolPanel panel = new DigitSymbolPanel(service, area, replace);
+        DigitSymbolPanel panel = new DigitSymbolPanel(service, area, pending);
         service.digitSymbolPanel = panel;
-        ((FrameLayout) area).addView(panel, new FrameLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP);
+        params.topMargin = panel.topInset;
+        ((FrameLayout) area).addView(panel, params);
     }
 
     @Override public void onClick(View view) {
         if (ime.digitSymbolPanel != this) return;
         if (view == arrow) {
-            expand(getChildAt(1).getVisibility() != VISIBLE);
+            expand(!expanded);
             return;
         }
         dismiss(ime);
         if (connection == null || connection != ime.getCurrentInputConnection()) return;
         CharSequence symbol = ((TextView) view).getText();
-        if (!replacePeriod) {
+        if (pending == null) {
             ime.commitText(symbol, false, 1);
-        } else if (TextUtils.equals(".", connection.getTextBeforeCursor(1, 0))
+        } else if (TextUtils.equals(pending, connection.getTextBeforeCursor(1, 0))
                 && TextUtils.isEmpty(connection.getSelectedText(0))) {
-            ime.replaceText(1, 0, symbol, false);
+            boolean pair = page != null && symbol.length() == 2
+                    && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
+            if (pair) connection.beginBatchEdit();
+            try {
+                if (ime.replaceText(1, 0, symbol, false) && pair) ime.offsetSelection(-1, -1);
+            } finally {
+                if (pair) connection.endBatchEdit();
+            }
         }
     }
 }

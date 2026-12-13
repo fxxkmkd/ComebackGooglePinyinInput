@@ -36,6 +36,8 @@ FRAMEWORK_STUBS = {
 package com.google.android.apps.inputmethod.libs.framework.core;
 public abstract class GoogleInputMethodService extends android.inputmethodservice.InputMethodService {
     public com.google.android.inputmethod.pinyin.DigitSymbolPanel digitSymbolPanel;
+    public boolean t9CommaPending;
+    public abstract void offsetSelection(int start, int end);
     public abstract android.view.View getKeyboardArea();
     public abstract void commitText(CharSequence text, boolean correction, int cursor);
     public abstract boolean replaceText(int before, int after, CharSequence text, boolean composing);

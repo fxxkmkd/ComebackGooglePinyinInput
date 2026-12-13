@@ -26,34 +26,27 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
         "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
         "HmmPinyinT9DecodeProcessor.smali"
     )
-    text = processor.read_text(encoding="utf-8")
-    start = text.index(".method static constructor <clinit>()V\n")
-    end_marker = ".end method"
-    end = text.index(end_marker, start) + len(end_marker)
-    original = text[start:end]
-    replacement = """.method static constructor <clinit>()V
-    .locals 1
-
-    invoke-static {}, Lcom/google/android/inputmethod/pinyin/IphoneT9PunctuationCandidates;->build()Lanm;
-
-    move-result-object v0
-
-    sput-object v0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->a:Lanm;
-
-    return-void
-.end method"""
-    if "IphoneT9PunctuationCandidates;->build()Lanm;" in original:
-        raise RuntimeError("The iPhone T9 punctuation order is already patched")
-    text = text[:start] + replacement + text[end:]
-
-    processor.write_text(text, encoding="utf-8", newline="")
-    # A DIGIT keyboard has an empty header and no candidate controller. Handle
-    # just its two tagged actions at the service, before asynchronous decoding.
+    # Keep native composition finalization in the async decoder. Only the
+    # tagged Chinese 1 key commits a comma in place of the stock split list.
+    t9 = "Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;"
+    finish = f"    :pswitch_0\n    invoke-virtual {{p0}}, {t9}->finishComposing()V\n"
+    replace_once(processor, finish, finish + """
+    iget-object v0, v2, Lcom/google/android/apps/inputmethod/libs/framework/core/KeyData;->a:Ljava/lang/Object;
+    const-string v3, "iphone_t9_symbols_replace_comma"
+    invoke-virtual {v3, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :stock_punctuation
+    const-string v0, "，"
+    invoke-virtual {p0, v0}, Lcom/google/android/apps/inputmethod/libs/hmm/AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V
+    move v0, v1
+    goto :goto_0
+    :stock_punctuation
+""")
     core = "Lcom/google/android/apps/inputmethod/libs/framework/core/"
     service = decoded / ("smali/" + core[1:] + "GoogleInputMethodService.smali")
     panel = "Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;"
     ime = core + "GoogleInputMethodService;"
-    replace_once(service, "# instance fields\n", f"# instance fields\n.field public digitSymbolPanel:{panel}\n")
+    replace_once(service, "# instance fields\n", f"# instance fields\n.field public digitSymbolPanel:{panel}\n.field public t9CommaPending:Z\n")
 
     def inject(signature: str, locals_count: int, code: str) -> None:
         entry = f".method public {signature}\n    .locals {locals_count}\n\n    .prologue\n"
@@ -64,7 +57,10 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     sget-object v1, {core}Action;->UP:{core}Action;
     if-eq v0, v1, :digit_continue
     iget-object v1, p0, {ime}->digitSymbolPanel:{panel}
+    if-nez v1, :digit_dismiss
+    iget-boolean v1, p0, {ime}->t9CommaPending:Z
     if-eqz v1, :digit_check
+    :digit_dismiss
 {dismiss}    :digit_check
     invoke-virtual {{p1}}, {core}Event;->a(){core}KeyData;
     move-result-object v1
@@ -75,6 +71,13 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     sget-object v2, {core}Action;->DOWN:{core}Action;
     if-eq v0, v2, :digit_continue
     iget-object v1, v1, {core}KeyData;->a:Ljava/lang/Object;
+    const-string v2, "iphone_t9_symbols_replace_comma"
+    invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :digit_markers
+    iput-boolean v2, p0, {ime}->t9CommaPending:Z
+    goto :digit_continue
+    :digit_markers
     const-string v2, "iphone_digit_symbols_replace_period"
     invoke-virtual {{v2, v1}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
     move-result v2
@@ -89,6 +92,17 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     return-void
     :digit_continue
 """)
+    # Attach the strip after the comma reaches the editor, not while pinyin
+    # is still being resolved. An ordinary comma must not trigger this UI.
+    commit = ".method public commitText(Ljava/lang/CharSequence;ZI)V\n"
+    body = service.read_text(encoding="utf-8").split(commit, 1)[1].split(".end method", 1)[0]
+    if body.count("    return-void") != 1:
+        raise RuntimeError("Unexpected service commitText return path")
+    replace_once(service, commit + body, commit + body.replace("    return-void", f"""    iget-boolean v0, p0, {ime}->t9CommaPending:Z
+    if-eqz v0, :t9_commit_done
+    invoke-static {{p0, p1}}, {panel}->afterCommit({ime}Ljava/lang/CharSequence;)V
+    :t9_commit_done
+    return-void"""))
     inject("onStartInput(Landroid/view/inputmethod/EditorInfo;Z)V", 6, dismiss)
     inject("onFinishInputView(Z)V", 5, dismiss)
     reason = core + "SelectionChangeTracker$Reason;"
@@ -163,7 +177,6 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
         "IphoneT9Keyboard",
         "T9HeaderView",
         "DigitSymbolPanel",
-        "IphoneT9PunctuationCandidates",
     ):
         helper = ROOT / f"patches/smali/{name}.smali"
         destination = decoded / f"smali/com/google/android/inputmethod/pinyin/{name}.smali"
@@ -315,7 +328,7 @@ def patch_iphone_nine_key_layout(decoded: Path) -> None:
       <label location="@id/label" value="ABC" />
     </softkey>
     <softkey id="@id/softkey_iphone_9key_punctuation" layout="@layout/softkey_label_9key_1" popup_timing="ON_GESTURE" content_description="@string/ninekey_1_key_content_desc">
-      <action type="PRESS" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />
+      <action type="PRESS" data="iphone_t9_symbols_replace_comma" keycode="SHOW_PUNCTUATION_CANDIDATES" intention="DECODE" />
       <action type="LONG_PRESS" data="1" keycode="KEYCODE_1" intention="COMMIT" popup_label="1" popup_layout="@layout/popup_square_bubble" />
       <label location="@id/label" value=",.?!" />
       <label location="@id/label_sup" value="1" />

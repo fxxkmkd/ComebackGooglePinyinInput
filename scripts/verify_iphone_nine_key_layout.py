@@ -12,19 +12,19 @@ import xml.etree.ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 EXPECTED_T9_PUNCTUATION_ROWS = (
-    ('°', '?', '!', '……', '~', '#'),
-    (':', '、', '“”', "''", '()', '-'),
-    ('—', ';', '@', '*', '_', '~'),
-    ('%', '&', '.', '·', '/', '\\'),
-    ('《》', '〈〉', '「」', '『』', '【】', '〔〕'),
-    ('[]', '［］', '{}', '｛｝', '()', '<>'),
+    ('，', '。', '！', '……', '～', '#'),
+    ('：', '、', '“”', '‘’', '（）', '-'),
+    ('——', '；', '@', '*', '_', '~'),
+    ('%', '&', '·', '•', '/', '\\'),
+    ('《》', '〈〉', '「」', '『』', '〔〕', '【】'),
+    ('［］', '[]', '｛｝', '{}', '()', '<>'),
     ('+', '−', '×', '÷', '=', '^'),
-    ('¥', '$', '£', '€', '℃', '°F'),
+    ('¥', '$', '£', '€', '°C', '°F'),
     (',', '.', ':', ';', '?', '!'),
-    ('|', '¦', '←', '↑', '→', '↓'),
-    ('"', "'", '…', '¥', '$', '£'),
-    ('+', '−', '/', '\\', '=', '°'),
-    ('*', '#', '@', '%', '&', '—'),
+    ('｜', '|', '←', '↑', '→', '↓'),
+    ('"', "'", '…', '￥', '＄', '￡'),
+    ('＋', '－', '／', '＼', '＝', '°'),
+    ('＊', '＃', '＠', '％', '＆', '＿'),
 )
 EXPECTED_DIGIT_PUNCTUATION_ROWS = (
     (',', ':', '-', '/', '%', '¥'),
@@ -242,6 +242,7 @@ def verify(decoded: Path) -> None:
     press = punctuation_actions.get("PRESS")
     long_press = punctuation_actions.get("LONG_PRESS")
     require(press is not None and press.get("keycode") == "SHOW_PUNCTUATION_CANDIDATES", "Tapping the 1 key must open punctuation candidates")
+    require(press.get("data") == "iphone_t9_symbols_replace_comma", "Missing T9 comma selector")
     require(press.get("intention") == "DECODE", "Punctuation candidates must use the decoder")
     require(long_press is not None and long_press.get("keycode") == "KEYCODE_1" and long_press.get("data") == "1", "Long-pressing the 1 key must insert 1")
 
@@ -355,20 +356,6 @@ def decode_smali_string(value: str) -> str:
 
 def verify_t9_punctuation_order(decoded: Path) -> None:
     """Keep the screenshot order scoped to the Chinese T9 1-key candidate list."""
-    helper = (
-        decoded / "smali/com/google/android/inputmethod/pinyin/"
-        "IphoneT9PunctuationCandidates.smali"
-    ).read_text(encoding="utf-8")
-    encoded_symbols = re.findall(
-        r'^\s*const-string v3, "((?:\\.|[^"\\])*)"$', helper, re.MULTILINE
-    )
-    expected = [symbol for row in EXPECTED_T9_PUNCTUATION_ROWS for symbol in row]
-    require(len(encoded_symbols) == len(expected), "The T9 punctuation candidate list must match all supplied rows")
-    # Decode Smali escaped quotes, backslashes, and Apktool's \uXXXX Unicode
-    # output before comparing the complete row-major list.
-    symbols = [decode_smali_string(value) for value in encoded_symbols]
-    require(symbols == expected, "The T9 punctuation list must start in the supplied Apple order")
-
     processor = (
         decoded / "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
         "HmmPinyinT9DecodeProcessor.smali"
@@ -379,28 +366,35 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
         and "Lcom/google/android/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;" not in processor,
         "T9 processor injections must reference the APK's actual apps/inputmethod classes",
     )
-    initializer = processor.split(".method static constructor <clinit>()V\n", 1)[1].split(
-        ".end method", 1
-    )[0]
-    require(
-        "IphoneT9PunctuationCandidates;->build()Lanm;" in initializer,
-        "The Chinese T9 1-key must use its full 13-row symbol order",
-    )
-
+    event = processor.split(".method protected onHandleEvent(", 1)[1].split(".end method", 1)[0]
+    require('"iphone_t9_symbols_replace_comma"' in event
+            and ('"，"' in event or r'"\uff0c"' in event)
+            and 0 <= event.find("->finishComposing()V") < event.find("AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V"),
+            "The tagged Chinese key must finish composition before committing the comma")
     panel = (decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali").read_text(encoding="utf-8")
     rows = panel.split(".method static constructor <clinit>()V", 1)[1].split(".end method", 1)[0]
     encoded = re.findall(r'^\s*const-string(?:/jumbo)? v\d+, "(.*)"$', rows, re.MULTILINE)
     require(tuple(tuple(decode_smali_string(row).split(" ")) for row in encoded)
-            == EXPECTED_DIGIT_PUNCTUATION_ROWS, "Digit symbol grid must match the four screenshot rows")
+            == EXPECTED_DIGIT_PUNCTUATION_ROWS + EXPECTED_T9_PUNCTUATION_ROWS,
+            "Preserve all four digit and thirteen Chinese punctuation rows in order")
+    require(len(re.findall(
+        r"new-instance \w+, Landroid/widget/ScrollView;", panel)) == 1
+        and "ScrollView;->addView(" in panel and "ScrollView;->scrollTo(" in panel,
+        "All six T9 columns must share a single scroll container")
     service = (decoded / "smali/com/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService.smali").read_text(encoding="utf-8")
     dispatch = service.split(".method public dispatchEvent(", 1)[1].split(".end method", 1)[0]
     require("-0x2725" in dispatch and '"iphone_digit_symbols_replace_period"' in dispatch
             and '"iphone_digit_symbols"' in dispatch and "DigitSymbolPanel;->show(" in dispatch
             and "iphone_digit_symbols" not in processor,
             "Digit symbols must open from the service, independently of the T9 decoder")
+    commit = service.split(".method public commitText(", 1)[1].split(".end method", 1)[0]
+    require('"iphone_t9_symbols_replace_comma"' in dispatch and "->t9CommaPending:Z" in dispatch
+            and "DigitSymbolPanel;->afterCommit(" in commit and "->offsetSelection(II)V" in panel,
+            "T9 must open after its comma and place the cursor inside a pair")
+    attach = panel.split(".method private static attach(", 1)[1].split(".end method", 1)[0]
     show = panel.split(".method public static show(", 1)[1].split(".end method", 1)[0]
-    require('"."' in show and "->commitText(" in show and "->getKeyboardArea()" in show
-            and "->addView(" in show and "->setOnClickListener(" in panel,
+    require('"."' in show and "->commitText(" in show and "->attach(" in show and "->getKeyboardArea()" in attach
+            and "->addView(" in attach and "->setOnClickListener(" in panel,
             "The period must be accompanied by a clickable panel attached to the keyboard")
     click = panel.split(".method public onClick(", 1)[1].split(".end method", 1)[0]
     require("->expand(Z)V" in click and "->setVisibility(I)V" in panel

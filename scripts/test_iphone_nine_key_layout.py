@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import re
 import sys
 import tempfile
 
@@ -284,6 +283,7 @@ def main() -> int:
             f".method public {signature}\n    .locals {count}\n\n    .prologue\n    return-void\n.end method\n"
             for signature, count in [
                 (f"dispatchEvent({core}Event;)V", 12),
+                ("commitText(Ljava/lang/CharSequence;ZI)V", 7),
                 ("onStartInput(Landroid/view/inputmethod/EditorInfo;Z)V", 6),
                 ("onFinishInputView(Z)V", 5),
                 (f"onSelectionChanged({core}SelectionChangeTracker$Reason;IIIZ)V", 6),
@@ -365,7 +365,8 @@ def main() -> int:
 
         panel = decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali"
         correct_panel = panel.read_text(encoding="utf-8")
-        for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener("):
+        for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener(",
+                       "->offsetSelection(", "ScrollView;->addView(", "ScrollView;->scrollTo("):
             write(panel, correct_panel.replace(marker, "->missing("))
             try:
                 verify(decoded)
@@ -375,38 +376,17 @@ def main() -> int:
                 raise AssertionError(f"Verifier accepted a disconnected panel: {marker}")
         write(panel, correct_panel)
 
-        # Final APK disassembly may represent DEX Unicode as Smali \uXXXX.
-        punctuation_helper = decoded / (
-            "smali/com/google/android/inputmethod/pinyin/"
-            "IphoneT9PunctuationCandidates.smali"
-        )
-        correct_punctuation_helper = punctuation_helper.read_text(encoding="utf-8")
-        apktool_style_helper = re.sub(
-            r'(?m)^(\s*const-string v3, ")(.*)(")$',
-            lambda match: match.group(1) + match.group(2).replace("'", r"\'") + match.group(3),
-            correct_punctuation_helper,
-        ).replace(chr(0xb0), r"\u00b0")
+        # Detect drift in the packed rows, including escaped Unicode and quotes.
         if decode_smali_string(r"\'") != "'":
             raise AssertionError("Verifier must decode Apktool's escaped apostrophe")
-        write(punctuation_helper, apktool_style_helper)
-        verify(decoded)
-
-        # Keep the screenshot-specific punctuation order and reject drift.
-        write(
-            punctuation_helper,
-            correct_punctuation_helper.replace(
-                'const-string v3, "' + chr(0xb0) + '"',
-                'const-string v3, "x"',
-                1,
-            ),
-        )
+        write(panel, correct_panel.replace(r"\uff0c \u3002", r"\u3002 \uff0c", 1))
         try:
             verify(decoded)
         except RuntimeError:
             pass
         else:
             raise AssertionError("Verifier accepted a changed T9 punctuation order")
-        write(punctuation_helper, correct_punctuation_helper)
+        write(panel, correct_panel)
 
         # Regressions: a collapsing empty row, putting candidates back into BODY,
         # a display-only label, or a header disconnected from native selection.
