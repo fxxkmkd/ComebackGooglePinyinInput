@@ -337,6 +337,22 @@ def main() -> int:
             "HmmPinyinT9DecodeProcessor.smali"
         )
         correct_processor = processor_path.read_text(encoding="utf-8")
+        stale_class_reference = correct_processor.replace(
+            "Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->finishComposing()V",
+            "Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->finishComposing()V",
+            1,
+        )
+        if stale_class_reference == correct_processor:
+            raise AssertionError("The test did not find the T9 processor method reference")
+        write(processor_path, stale_class_reference)
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted a T9 processor reference with the wrong package")
+        write(processor_path, correct_processor)
+
         missing_replacement = correct_processor.replace(
             "ProcessMessage;->a(Ljava/lang/CharSequence;",
             "ProcessMessage;->commitText(Ljava/lang/CharSequence;",

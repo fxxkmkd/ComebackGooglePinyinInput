@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.1.33] - 2026-12-13
+
+### Fixed
+
+- 修复中文 T9 输入法在 Android 16 上启动时崩溃的问题。数字页符号候选处理器引用了不存在的 `inputmethod` 包路径，改为 APK 中实际的 `apps/inputmethod` 类名，避免 `VerifyError` 终止输入法进程。
+
+### Validation
+
+- T9 回归测试（包含错误类路径拒绝检查）、原版 APK 全量 Smali 重建、重建 APK 重新解码及最终 T9 校验通过；尚未进行 iQOO 15 真机验收。
+
 ## [2.1.32] - 2026-12-13
 
 ### Fixed

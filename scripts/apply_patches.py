@@ -67,7 +67,7 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     event = event.replace(
         event_header,
         "    const/4 v3, 0x0\n"
-        "    iput-boolean v3, p0, Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z\n"
+        "    iput-boolean v3, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z\n"
         + event_header,
         1,
     )
@@ -75,7 +75,7 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     branch_end = event.index("    :cond_1\n", branch_start)
     separate_lists = "\n".join((
         "    :pswitch_0",
-        "    invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->finishComposing()V",
+        "    invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->finishComposing()V",
         "",
         "    iget-object v0, v2, Lcom/google/android/apps/inputmethod/libs/framework/core/KeyData;->a:Ljava/lang/Object;",
         '    const-string v3, "iphone_digit_symbols_replace_period"',
@@ -86,7 +86,7 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
         '    const-string v0, "."',
         "    invoke-virtual {p0, v0}, Lcom/google/android/apps/inputmethod/libs/hmm/AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V",
         "    const/4 v3, 0x1",
-        "    iput-boolean v3, p0, Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z",
+        "    iput-boolean v3, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z",
         "",
         "    invoke-static {}, Lcom/google/android/inputmethod/pinyin/IphoneDigitPunctuationCandidates;->build()Lanm;",
         "    move-result-object v0",
@@ -120,12 +120,12 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     select_candidate = """.method public onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
     .locals 2
 
-    iget-boolean v0, p0, Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z
+    iget-boolean v0, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z
     if-eqz v0, :call_super
     if-eqz p2, :call_super
 
     const/4 v0, 0x0
-    iput-boolean v0, p0, Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z
+    iput-boolean v0, p0, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->mDigitPunctuationReplacementPending:Z
 
     iget-object v0, p1, Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;->a:Ljava/lang/CharSequence;
     sget-object v1, Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;->NONE:Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage$a;
@@ -135,12 +135,12 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     iget-object v1, p0, Lcom/google/android/apps/inputmethod/libs/framework/ime/BaseDecodeProcessor;->mImeProcessorDelegate:Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;
     invoke-interface {v1, v0}, Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;->processMessage(Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;)Z
 
-    invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->updateImeDelegate()V
+    invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;->updateImeDelegate()V
     const/4 v0, 0x1
     return v0
 
     :call_super
-    invoke-super {p0, p1, p2}, Lcom/google/android/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;->onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
+    invoke-super {p0, p1, p2}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;->onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
     move-result v0
     return v0
 .end method"""

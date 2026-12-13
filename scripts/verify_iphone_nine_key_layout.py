@@ -373,6 +373,12 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
         decoded / "smali/com/google/android/apps/inputmethod/pinyin/ime/hmm/"
         "HmmPinyinT9DecodeProcessor.smali"
     ).read_text(encoding="utf-8")
+    require(
+        ".class public Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;" in processor
+        and "Lcom/google/android/inputmethod/pinyin/ime/hmm/HmmPinyinT9DecodeProcessor;" not in processor
+        and "Lcom/google/android/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;" not in processor,
+        "T9 processor injections must reference the APK's actual apps/inputmethod classes",
+    )
     initializer = processor.split(".method static constructor <clinit>()V\n", 1)[1].split(
         ".end method", 1
     )[0]
