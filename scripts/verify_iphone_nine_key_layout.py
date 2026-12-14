@@ -398,6 +398,16 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
     require('"iphone_t9_symbols_replace_comma"' in dispatch and "->t9CommaPending:Z" in dispatch
             and "DigitSymbolPanel;->afterCommit(" in commit and "->offsetSelection(II)V" in panel,
             "T9 must open after its comma and place the cursor inside a pair")
+    pair_helper = panel.split(
+        ".method private static isPairedSymbol(Ljava/lang/CharSequence;)Z", 1
+    )[-1].split(".end method", 1)[0]
+    opener_match = re.search(r'const-string v\d+, "(.*)"', pair_helper)
+    expected_openers = "([{<\"（［｛〈《【〔‘“「『«‹❛❝❨❲❴〘︵︷︹︻︽︿﹁"
+    require(opener_match is not None
+            and decode_smali_string(opener_match.group(1)) == expected_openers
+            and "CharSequence;->length()I" in pair_helper
+            and "String;->indexOf(I)I" in pair_helper,
+            "Every paired symbol candidate, including straight double quotes, must be recognised")
     attach = panel.split(".method private static attach(", 1)[1].split(".end method", 1)[0]
     show = panel.split(".method public static show(", 1)[1].split(".end method", 1)[0]
     require('"."' in show and "->commitText(" in show and "->attach(" in show and "->getKeyboardArea()" in attach
@@ -408,6 +418,11 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
             and "->getTextBeforeCursor(" in click and "->getSelectedText(" in click
             and "->replaceText(IILjava/lang/CharSequence;Z)Z" in click and "->dismiss(" in click,
             "Digit candidates must expand and replace only the pending period")
+    require(click.count("DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z") == 2
+            and click.count("->beginBatchEdit()Z") == 2
+            and click.count("->offsetSelection(II)V") == 2
+            and click.count("->endBatchEdit()Z") >= 2,
+            "Both direct and pending symbol insertion must place the caret inside paired symbols")
     for method in ("onFinishInputView", "onStartInput", "onSelectionChanged"):
         body = service.split(f".method public {method}(", 1)[1].split(".end method", 1)[0]
         require("DigitSymbolPanel;->dismiss(" in body, f"Dismiss stale digit panel on {method}")

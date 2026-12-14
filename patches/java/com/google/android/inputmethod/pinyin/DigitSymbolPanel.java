@@ -24,7 +24,7 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         "《》 〈〉 「」 『』 〔〕 【】", "［］ [] ｛｝ {} () <>", "+ − × ÷ = ^", "¥ $ £ € °C °F",
         ", . : ; ? !", "｜ | ← ↑ → ↓", "\" ' … ￥ ＄ ￡", "＋ － ／ ＼ ＝ °", "＊ ＃ ＠ ％ ＆ ＿"
     };
-    private static final String PAIR_OPENERS = "“‘（《〈「『〔【［[｛{(<";
+    private static final String PAIR_OPENERS = "([{<\"（［｛〈《【〔‘“「『«‹❛❝❨❲❴〘︵︷︹︻︽︿﹁";
     private static final int SYMBOL_PALETTE = 0x7f0401ce;
     private static final int HEADER_GROUP = 0x7f0f0050;
     private final GoogleInputMethodService ime;
@@ -148,6 +148,11 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         }
     }
 
+    private static boolean isPairedSymbol(CharSequence symbol) {
+        return symbol != null && symbol.length() == 2
+                && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
+    }
+
     private static void attach(GoogleInputMethodService service, String pending) {
         View area = service.getKeyboardArea();
         if (!(area instanceof FrameLayout)) return;
@@ -169,11 +174,17 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         if (connection == null || connection != ime.getCurrentInputConnection()) return;
         CharSequence symbol = ((TextView) view).getText();
         if (pending == null) {
-            ime.commitText(symbol, false, 1);
+            boolean pair = isPairedSymbol(symbol);
+            if (pair) connection.beginBatchEdit();
+            try {
+                ime.commitText(symbol, false, 1);
+                if (pair) ime.offsetSelection(-1, -1);
+            } finally {
+                if (pair) connection.endBatchEdit();
+            }
         } else if (TextUtils.equals(pending, connection.getTextBeforeCursor(1, 0))
                 && TextUtils.isEmpty(connection.getSelectedText(0))) {
-            boolean pair = page != null && symbol.length() == 2
-                    && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
+            boolean pair = isPairedSymbol(symbol);
             if (pair) connection.beginBatchEdit();
             try {
                 if (ime.replaceText(1, 0, symbol, false) && pair) ime.offsetSelection(-1, -1);
