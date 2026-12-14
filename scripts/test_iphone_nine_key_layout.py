@@ -379,7 +379,8 @@ def main() -> int:
         panel = decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali"
         correct_panel = panel.read_text(encoding="utf-8")
         for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener(",
-                       "->offsetSelection(", "ScrollView;->addView(", "ScrollView;->scrollTo("):
+                       "->commitPair(", "->commitClosingSymbol(", "->subSequence(",
+                       "ScrollView;->addView(", "ScrollView;->scrollTo("):
             write(panel, correct_panel.replace(marker, "->missing("))
             try:
                 verify(decoded)

@@ -153,6 +153,18 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
                 && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
     }
 
+    private void commitClosingSymbol(CharSequence symbol) {
+        // InputConnection's cursor position is relative to the inserted text.
+        // Committing the closing half with position 0 leaves the caret just
+        // before it, avoiding a stale SelectionChangeTracker offset.
+        ime.commitText(symbol.subSequence(1, 2), false, 0);
+    }
+
+    private void commitPair(CharSequence symbol) {
+        ime.commitText(symbol.subSequence(0, 1), false, 1);
+        commitClosingSymbol(symbol);
+    }
+
     private static void attach(GoogleInputMethodService service, String pending) {
         View area = service.getKeyboardArea();
         if (!(area instanceof FrameLayout)) return;
@@ -177,8 +189,8 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
             boolean pair = isPairedSymbol(symbol);
             if (pair) connection.beginBatchEdit();
             try {
-                ime.commitText(symbol, false, 1);
-                if (pair) ime.offsetSelection(-1, -1);
+                if (pair) commitPair(symbol);
+                else ime.commitText(symbol, false, 1);
             } finally {
                 if (pair) connection.endBatchEdit();
             }
@@ -187,7 +199,13 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
             boolean pair = isPairedSymbol(symbol);
             if (pair) connection.beginBatchEdit();
             try {
-                if (ime.replaceText(1, 0, symbol, false) && pair) ime.offsetSelection(-1, -1);
+                if (pair) {
+                    if (ime.replaceText(1, 0, symbol.subSequence(0, 1), false)) {
+                        commitClosingSymbol(symbol);
+                    }
+                } else {
+                    ime.replaceText(1, 0, symbol, false);
+                }
             } finally {
                 if (pair) connection.endBatchEdit();
             }

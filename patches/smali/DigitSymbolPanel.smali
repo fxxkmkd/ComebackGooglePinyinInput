@@ -621,28 +621,28 @@
 .method private static attach(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Ljava/lang/String;)V
     .locals 4
 
-    .line 157
+    .line 169
     invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->getKeyboardArea()Landroid/view/View;
 
     move-result-object v0
 
-    .line 158
+    .line 170
     instance-of v1, v0, Landroid/widget/FrameLayout;
 
     if-nez v1, :cond_0
 
     return-void
 
-    .line 159
+    .line 171
     :cond_0
     new-instance v1, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
 
     invoke-direct {v1, p0, v0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;-><init>(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Landroid/view/View;Ljava/lang/String;)V
 
-    .line 160
+    .line 172
     iput-object v1, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->digitSymbolPanel:Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
 
-    .line 161
+    .line 173
     new-instance p0, Landroid/widget/FrameLayout$LayoutParams;
 
     const/4 p1, -0x2
@@ -653,17 +653,17 @@
 
     invoke-direct {p0, v3, p1, v2}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
 
-    .line 163
+    .line 175
     iget p1, v1, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->topInset:I
 
     iput p1, p0, Landroid/widget/FrameLayout$LayoutParams;->topMargin:I
 
-    .line 164
+    .line 176
     check-cast v0, Landroid/widget/FrameLayout;
 
     invoke-virtual {v0, v1, p0}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 165
+    .line 177
     return-void
 .end method
 
@@ -718,6 +718,51 @@
 
     .line 104
     return-object v0
+.end method
+
+.method private commitClosingSymbol(Ljava/lang/CharSequence;)V
+    .locals 3
+
+    .line 160
+    iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+
+    const/4 v1, 0x1
+
+    const/4 v2, 0x2
+
+    invoke-interface {p1, v1, v2}, Ljava/lang/CharSequence;->subSequence(II)Ljava/lang/CharSequence;
+
+    move-result-object p1
+
+    const/4 v1, 0x0
+
+    invoke-virtual {v0, p1, v1, v1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
+
+    .line 161
+    return-void
+.end method
+
+.method private commitPair(Ljava/lang/CharSequence;)V
+    .locals 4
+
+    .line 164
+    iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+
+    const/4 v1, 0x0
+
+    const/4 v2, 0x1
+
+    invoke-interface {p1, v1, v2}, Ljava/lang/CharSequence;->subSequence(II)Ljava/lang/CharSequence;
+
+    move-result-object v3
+
+    invoke-virtual {v0, v3, v1, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
+
+    .line 165
+    invoke-direct {p0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->commitClosingSymbol(Ljava/lang/CharSequence;)V
+
+    .line 166
+    return-void
 .end method
 
 .method public static dismiss(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;)V
@@ -1013,7 +1058,7 @@
 .method public onClick(Landroid/view/View;)V
     .locals 5
 
-    .line 168
+    .line 180
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
     iget-object v0, v0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->digitSymbolPanel:Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
@@ -1022,7 +1067,7 @@
 
     return-void
 
-    .line 169
+    .line 181
     :cond_0
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
@@ -1030,26 +1075,26 @@
 
     if-ne p1, v0, :cond_1
 
-    .line 170
+    .line 182
     iget-boolean p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expanded:Z
 
     xor-int/2addr p1, v1
 
     invoke-direct {p0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expand(Z)V
 
-    .line 171
+    .line 183
     return-void
 
-    .line 173
+    .line 185
     :cond_1
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
     invoke-static {v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->dismiss(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;)V
 
-    .line 174
+    .line 186
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    if-eqz v0, :cond_c
+    if-eqz v0, :cond_d
 
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
@@ -1061,9 +1106,9 @@
 
     if-eq v0, v2, :cond_2
 
-    goto/16 :goto_2
+    goto/16 :goto_4
 
-    .line 175
+    .line 187
     :cond_2
     check-cast p1, Landroid/widget/TextView;
 
@@ -1071,52 +1116,51 @@
 
     move-result-object p1
 
-    .line 176
+    .line 188
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pending:Ljava/lang/String;
 
-    const/4 v2, -0x1
-
-    const/4 v3, 0x0
+    const/4 v2, 0x0
 
     if-nez v0, :cond_6
 
-    .line 177
+    .line 189
     invoke-static {p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z
 
     move-result v0
 
-    .line 178
+    .line 190
     if-eqz v0, :cond_3
 
-    iget-object v4, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    invoke-interface {v4}, Landroid/view/inputmethod/InputConnection;->beginBatchEdit()Z
+    invoke-interface {v3}, Landroid/view/inputmethod/InputConnection;->beginBatchEdit()Z
 
-    .line 180
+    .line 192
     :cond_3
-    :try_start_0
-    iget-object v4, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
-
-    invoke-virtual {v4, p1, v3, v1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
-
-    .line 181
     if-eqz v0, :cond_4
 
-    iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+    :try_start_0
+    invoke-direct {p0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->commitPair(Ljava/lang/CharSequence;)V
 
-    invoke-virtual {p1, v2, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->offsetSelection(II)V
+    goto :goto_0
+
+    .line 193
+    :cond_4
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+
+    invoke-virtual {v3, p1, v2, v1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 183
-    :cond_4
-    if-eqz v0, :cond_a
+    .line 195
+    :goto_0
+    if-eqz v0, :cond_b
 
     iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
     invoke-interface {p1}, Landroid/view/inputmethod/InputConnection;->endBatchEdit()Z
 
-    goto :goto_0
+    goto :goto_2
 
     :catchall_0
     move-exception p1
@@ -1127,30 +1171,30 @@
 
     invoke-interface {v0}, Landroid/view/inputmethod/InputConnection;->endBatchEdit()Z
 
-    .line 184
+    .line 196
     :cond_5
     throw p1
 
-    .line 185
+    .line 197
     :cond_6
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pending:Ljava/lang/String;
 
-    iget-object v4, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    invoke-interface {v4, v1, v3}, Landroid/view/inputmethod/InputConnection;->getTextBeforeCursor(II)Ljava/lang/CharSequence;
+    invoke-interface {v3, v1, v2}, Landroid/view/inputmethod/InputConnection;->getTextBeforeCursor(II)Ljava/lang/CharSequence;
 
-    move-result-object v4
+    move-result-object v3
 
-    invoke-static {v0, v4}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z
+    invoke-static {v0, v3}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z
 
     move-result v0
 
-    if-eqz v0, :cond_a
+    if-eqz v0, :cond_b
 
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    .line 186
-    invoke-interface {v0, v3}, Landroid/view/inputmethod/InputConnection;->getSelectedText(I)Ljava/lang/CharSequence;
+    .line 198
+    invoke-interface {v0, v2}, Landroid/view/inputmethod/InputConnection;->getSelectedText(I)Ljava/lang/CharSequence;
 
     move-result-object v0
 
@@ -1158,74 +1202,87 @@
 
     move-result v0
 
-    if-eqz v0, :cond_b
+    if-eqz v0, :cond_c
 
-    .line 187
+    .line 199
     invoke-static {p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z
 
     move-result v0
 
-    .line 188
+    .line 200
     if-eqz v0, :cond_7
 
-    iget-object v4, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    invoke-interface {v4}, Landroid/view/inputmethod/InputConnection;->beginBatchEdit()Z
+    invoke-interface {v3}, Landroid/view/inputmethod/InputConnection;->beginBatchEdit()Z
 
-    .line 190
+    .line 202
     :cond_7
-    :try_start_1
-    iget-object v4, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
-
-    invoke-virtual {v4, v1, v3, p1, v3}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z
-
-    move-result p1
-
-    if-eqz p1, :cond_8
-
     if-eqz v0, :cond_8
 
-    iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+    .line 203
+    :try_start_1
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
-    invoke-virtual {p1, v2, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->offsetSelection(II)V
+    invoke-interface {p1, v2, v1}, Ljava/lang/CharSequence;->subSequence(II)Ljava/lang/CharSequence;
+
+    move-result-object v4
+
+    invoke-virtual {v3, v1, v2, v4, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z
+
+    move-result v1
+
+    if-eqz v1, :cond_9
+
+    .line 204
+    invoke-direct {p0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->commitClosingSymbol(Ljava/lang/CharSequence;)V
+
+    goto :goto_1
+
+    .line 207
+    :cond_8
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+
+    invoke-virtual {v3, v1, v2, p1, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z
     :try_end_1
     .catchall {:try_start_1 .. :try_end_1} :catchall_1
 
-    .line 192
-    :cond_8
-    if-eqz v0, :cond_b
+    .line 210
+    :cond_9
+    :goto_1
+    if-eqz v0, :cond_c
 
     iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
     invoke-interface {p1}, Landroid/view/inputmethod/InputConnection;->endBatchEdit()Z
 
-    goto :goto_1
+    goto :goto_3
 
     :catchall_1
     move-exception p1
 
-    if-eqz v0, :cond_9
+    if-eqz v0, :cond_a
 
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
     invoke-interface {v0}, Landroid/view/inputmethod/InputConnection;->endBatchEdit()Z
 
-    .line 193
-    :cond_9
+    .line 211
+    :cond_a
     throw p1
 
-    .line 185
-    :cond_a
-    :goto_0
+    .line 197
+    :cond_b
+    :goto_2
     nop
 
-    .line 195
-    :cond_b
-    :goto_1
+    .line 213
+    :cond_c
+    :goto_3
     return-void
 
-    .line 174
-    :cond_c
-    :goto_2
+    .line 186
+    :cond_d
+    :goto_4
     return-void
 .end method
