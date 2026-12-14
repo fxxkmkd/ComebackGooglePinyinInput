@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Google 拼音输入法 · 苹果风味 T9 版</h1>
 <p align="center">
-  iPhone 风格中文九键 · 可滑动的拼音栏 · 独立数字页<br>
+  苹果换安卓输入法别扭试试这个项目 · 可滑动的拼音栏 · 独立数字页<br>
   Android 6.0 及以上 · arm64-v8a
 </p>
 <p align="center">
