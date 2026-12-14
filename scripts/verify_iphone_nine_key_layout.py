@@ -416,6 +416,10 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
 def verify_native_digit_and_symbol_delete_positions(decoded: Path) -> None:
     """Keep the T9 number/symbol routes and the supplied 5x4 number layout."""
     ime = xml(decoded / "res/xml/ime_zh_cn_pinyin_9key.xml")
+    ime_definition = ime.find("ime")
+    require(ime_definition is not None
+            and ime_definition.get("inline_composing") == "true",
+            "Chinese T9 must expose its live composition in the app's text field")
     keyboards = {item.get("type"): item.get("def") for item in ime.findall(".//keyboard")}
     require(keyboards.get("digit") == "@xml/keyboard_non_prime_digit",
             "Tapping 123 must open the digit keypad")

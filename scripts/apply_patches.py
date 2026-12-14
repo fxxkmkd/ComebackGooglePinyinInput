@@ -114,6 +114,11 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
 
 def patch_iphone_nine_key_layout(decoded: Path) -> None:
     """Align the Chinese 9-key controls to the supplied iPhone reference."""
+    # Route the live Chinese T9 composition to the app's own text field. The
+    # native decoder continues to own candidate selection and commit behavior.
+    ime_definition = decoded / "res/xml/ime_zh_cn_pinyin_9key.xml"
+    replace_once(ime_definition, 'inline_composing="false"', 'inline_composing="true"')
+
     layout = decoded / "res/layout/keyboard_9key_input_area.xml"
     grid = """<?xml version="1.0" encoding="utf-8"?>
 <GridLayout xmlns:android="http://schemas.android.com/apk/res/android"

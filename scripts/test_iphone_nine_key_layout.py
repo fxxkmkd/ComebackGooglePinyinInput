@@ -76,7 +76,7 @@ def main() -> int:
         )
         write(
             decoded / "res/xml/ime_zh_cn_pinyin_9key.xml",
-            '<framework><ime><keyboard_group>'
+            '<framework><ime inline_composing="false"><keyboard_group>'
             '<keyboard type="prime" def="@xml/keyboard_zh_cn_pinyin_9key" />'
             '<keyboard type="digit" def="@xml/keyboard_non_prime_digit" />'
             '<keyboard type="symbol" def="@xml/keyboard_non_prime_symbol_zh" />'
@@ -300,6 +300,19 @@ def main() -> int:
             (ROOT / "patches/res/layout/keyboard_iphone_t9_header.xml").read_text(encoding="utf-8"),
         )
         verify(decoded)
+        ime_definition = decoded / "res/xml/ime_zh_cn_pinyin_9key.xml"
+        enabled_ime = ime_definition.read_text(encoding="utf-8")
+        write(ime_definition, enabled_ime.replace(
+            'inline_composing="true"', 'inline_composing="false"', 1
+        ))
+        try:
+            verify(decoded)
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Verifier accepted disabled app-field composition for Chinese T9")
+        write(ime_definition, enabled_ime)
+
         candidate_body = (decoded / "res/layout/keyboard_candidates_body_chinese_9key_inner.xml").read_text(encoding="utf-8")
         if "<LinearLayout style=\"@style/BodyInner.Candidates\"" not in candidate_body:
             raise AssertionError("T9 must retain its native candidate container for platform inflation")
