@@ -58,7 +58,6 @@
 
 **更新本版**时，包名和签名相同的正式版可直接覆盖安装。
 
-<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.fxxkmkd.comebackgooglepinyininput%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Ffxxkmkd%2FComebackGooglePinyinInput%22%2C%22author%22%3A%22fxxkmkd%22%2C%22name%22%3A%22Comeback%20Google%20Pinyin%20Input%22%7D"><img src="images/obtainium-badge.png" alt="Get it on Obtainium" height="48"></a>
 
 ## 源码与致谢
 
