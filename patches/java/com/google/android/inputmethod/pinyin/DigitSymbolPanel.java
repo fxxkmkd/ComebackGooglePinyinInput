@@ -6,7 +6,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -154,42 +153,26 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
                 && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
     }
 
-    private int getPairCaretTarget(boolean replacePending) {
-        // Snapshot the editor's real selection before changing text. The IME
-        // offset helper can still hold the old selection while commitText is
-        // being delivered to remote editors such as WebView-based apps.
-        ExtractedText extracted = ime.getExtractedTextInApp(0);
-        if (extracted == null || extracted.startOffset < 0
-                || extracted.selectionStart < 0 || extracted.selectionEnd < 0) return -1;
-        int selectionStart = Math.min(extracted.selectionStart, extracted.selectionEnd);
-        return extracted.startOffset + selectionStart + (replacePending ? 0 : 1);
-    }
-
-    private void moveCaretInsidePair(int absoluteCaret) {
-        if (absoluteCaret >= 0) {
-            ime.setSelectionInApp(absoluteCaret, absoluteCaret);
-        } else {
-            ime.offsetSelection(-1, -1);
-        }
-    }
-
     private void insertPair(CharSequence symbol, boolean replacePending) {
-        int caretTarget = getPairCaretTarget(replacePending);
-        boolean inserted = false;
+        CharSequence opening = symbol.subSequence(0, 1);
+        CharSequence closing = symbol.subSequence(1, 2);
+        boolean opened = false;
         connection.beginBatchEdit();
         try {
             if (replacePending) {
-                inserted = ime.replaceText(1, 0, symbol, false);
+                opened = ime.replaceText(1, 0, opening, false);
             } else {
-                ime.commitText(symbol, false, 1);
-                inserted = true;
+                ime.commitText(opening, false, 1);
+                opened = true;
             }
+            // Commit the closing half at the current caret with cursor 0.
+            // Android then leaves the caret before that inserted half, which
+            // is exactly between the two symbols and avoids a later selection
+            // update racing the target editor.
+            if (opened) ime.commitText(closing, false, 0);
         } finally {
             connection.endBatchEdit();
         }
-        // Restore the exact target derived from the editor selection before
-        // insertion, after the complete pair has been committed.
-        if (inserted) moveCaretInsidePair(caretTarget);
     }
 
     private static void attach(GoogleInputMethodService service, String pending) {

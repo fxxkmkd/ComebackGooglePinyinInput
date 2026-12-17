@@ -23,6 +23,10 @@ def main() -> int:
     panel_source = (ROOT / "patches/java/com/google/android/inputmethod/pinyin/DigitSymbolPanel.java").read_text(encoding="utf-8")
     if '"， 。 ？ ！ …… ～ #"' not in panel_source:
         raise AssertionError("The Java T9 symbol source must include the full-width question mark")
+    if ("ime.commitText(opening, false, 1)" not in panel_source
+            or "ime.commitText(closing, false, 0)" not in panel_source
+            or "ime.replaceText(1, 0, opening, false)" not in panel_source):
+        raise AssertionError("Paired symbols must use native cursor placement before the closing half")
 
     with tempfile.TemporaryDirectory(prefix="iphone-nine-key-") as temp_dir:
         decoded = Path(temp_dir)
@@ -383,7 +387,7 @@ def main() -> int:
         panel = decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali"
         correct_panel = panel.read_text(encoding="utf-8")
         for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener(",
-                       "->insertPair(", "->moveCaretInsidePair(", "->getPairCaretTarget(",
+                       "->insertPair(", "->commitText(",
                        "ScrollView;->addView(", "ScrollView;->scrollTo("):
             write(panel, correct_panel.replace(marker, "->missing("))
             try:
@@ -394,17 +398,17 @@ def main() -> int:
                 raise AssertionError(f"Verifier accepted a disconnected panel: {marker}")
         write(panel, correct_panel)
 
-        # A paired symbol must be replaced as one string and only then move
-        # the selection back by one character. Reintroducing split commits or
-        # dropping the caret adjustment must fail the final-APK verifier.
+        # Commit the opening half first, then place the caret before the
+        # closing half through InputConnection's native cursor-position rule.
         pair_helper_marker = ".method private insertPair(Ljava/lang/CharSequence;Z)V"
         if pair_helper_marker not in correct_panel:
             raise AssertionError("Generated panel is missing the complete-pair helper")
         pair_helper = correct_panel.split(pair_helper_marker, 1)[1].split(".end method", 1)[0]
         broken_pair_helpers = (
-            pair_helper.replace("DigitSymbolPanel;->moveCaretInsidePair(I)V", "Missing;->moveCaretInsidePair(I)V"),
             pair_helper.replace("GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V",
-                                "Missing;->commitText(Ljava/lang/CharSequence;ZI)V"),
+                                "Missing;->commitText(Ljava/lang/CharSequence;ZI)V", 1),
+            pair_helper.replace("GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z",
+                                "Missing;->replaceText(IILjava/lang/CharSequence;Z)Z", 1),
         )
         for broken_pair_helper in broken_pair_helpers:
             write(panel, correct_panel.replace(pair_helper, broken_pair_helper, 1))
@@ -413,33 +417,8 @@ def main() -> int:
             except RuntimeError:
                 pass
             else:
-                raise AssertionError("Verifier accepted pair insertion without a complete pair/caret move")
+                raise AssertionError("Verifier accepted pair insertion without ordered native cursor placement")
         write(panel, correct_panel)
-
-        caret_helper_marker = ".method private moveCaretInsidePair(I)V"
-        target_helper_marker = ".method private getPairCaretTarget(Z)I"
-        correct_panel.split(target_helper_marker, 1)[1].split(".end method", 1)[0]
-        for missing in (
-            "GoogleInputMethodService;->getExtractedTextInApp(I)Landroid/view/inputmethod/ExtractedText;",
-        ):
-            write(panel, correct_panel.replace(missing, "Missing;->missing()V", 1))
-            try:
-                verify(decoded)
-            except RuntimeError:
-                pass
-            else:
-                raise AssertionError(f"Verifier accepted caret helper without {missing}")
-            write(panel, correct_panel)
-        for missing in ("GoogleInputMethodService;->setSelectionInApp(II)V",
-                        "ExtractedText;->selectionStart:I"):
-            write(panel, correct_panel.replace(missing, "Missing;->missing()V"))
-            try:
-                verify(decoded)
-            except RuntimeError:
-                pass
-            else:
-                raise AssertionError(f"Verifier accepted caret positioning without {missing}")
-            write(panel, correct_panel)
 
         # Detect drift in the packed rows, including escaped Unicode and quotes.
         if decode_smali_string(r"\'") != "'":

@@ -44,7 +44,7 @@
 .method static constructor <clinit>()V
     .locals 7
 
-    .line 20
+    .line 19
     const/4 v0, 0x4
 
     new-array v1, v0, [Ljava/lang/String;
@@ -75,7 +75,7 @@
 
     sput-object v1, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ROWS:[Ljava/lang/String;
 
-    .line 23
+    .line 22
     const/16 v1, 0xd
 
     new-array v1, v1, [Ljava/lang/String;
@@ -156,40 +156,40 @@
 .method private constructor <init>(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Landroid/view/View;Ljava/lang/String;)V
     .locals 11
 
-    .line 43
+    .line 42
     invoke-virtual {p2}, Landroid/view/View;->getContext()Landroid/content/Context;
 
     move-result-object v0
 
     invoke-direct {p0, v0}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 44
+    .line 43
     iput-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
-    .line 45
+    .line 44
     invoke-virtual {p1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->getCurrentInputConnection()Landroid/view/inputmethod/InputConnection;
 
     move-result-object v0
 
     iput-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    .line 46
+    .line 45
     iput-object p3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pending:Ljava/lang/String;
 
-    .line 47
+    .line 46
     const/4 v0, 0x1
 
     invoke-virtual {p0, v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->setOrientation(I)V
 
-    .line 48
+    .line 47
     const/4 v1, 0x0
 
     invoke-virtual {p0, v1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->setLayoutDirection(I)V
 
-    .line 49
+    .line 48
     invoke-virtual {p0, v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->setClickable(Z)V
 
-    .line 52
+    .line 51
     invoke-static {p1}, Landroid/view/LayoutInflater;->from(Landroid/content/Context;)Landroid/view/LayoutInflater;
 
     move-result-object p1
@@ -204,7 +204,7 @@
 
     check-cast p1, Landroid/view/ViewGroup;
 
-    .line 54
+    .line 53
     invoke-virtual {p1, v1}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
 
     move-result-object v2
@@ -217,21 +217,21 @@
 
     iput-object v2, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->foreground:Landroid/content/res/ColorStateList;
 
-    .line 55
+    .line 54
     invoke-virtual {p1}, Landroid/view/ViewGroup;->getBackground()Landroid/graphics/drawable/Drawable;
 
     move-result-object p1
 
     invoke-virtual {p0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->setBackground(Landroid/graphics/drawable/Drawable;)V
 
-    .line 56
+    .line 55
     const p1, 0x7f0f0050
 
     invoke-virtual {p2, p1}, Landroid/view/View;->findViewById(I)Landroid/view/View;
 
     move-result-object p1
 
-    .line 57
+    .line 56
     const/high16 v2, 0x42200000    # 40.0f
 
     if-eqz p1, :cond_0
@@ -248,7 +248,7 @@
 
     goto :goto_0
 
-    .line 58
+    .line 57
     :cond_0
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getResources()Landroid/content/res/Resources;
 
@@ -266,7 +266,7 @@
 
     move-result p1
 
-    .line 59
+    .line 58
     :goto_0
     const-string v3, "\uff0c"
 
@@ -284,7 +284,7 @@
 
     if-eqz v3, :cond_3
 
-    .line 62
+    .line 61
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getResources()Landroid/content/res/Resources;
 
     move-result-object p3
@@ -301,14 +301,14 @@
 
     move-result p3
 
-    .line 63
+    .line 62
     invoke-static {p1, p3}, Ljava/lang/Math;->min(II)I
 
     move-result p3
 
     iput p3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->rowHeight:I
 
-    .line 64
+    .line 63
     iget p3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->rowHeight:I
 
     sub-int/2addr p1, p3
@@ -319,7 +319,7 @@
 
     iput p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->topInset:I
 
-    .line 65
+    .line 64
     iget p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->rowHeight:I
 
     invoke-virtual {p2}, Landroid/view/View;->getHeight()I
@@ -330,7 +330,7 @@
 
     sub-int/2addr p3, v2
 
-    .line 66
+    .line 65
     invoke-virtual {p2}, Landroid/view/View;->getPaddingTop()I
 
     move-result v2
@@ -343,20 +343,20 @@
 
     sub-int/2addr p3, p2
 
-    .line 65
+    .line 64
     invoke-static {p1, p3}, Ljava/lang/Math;->max(II)I
 
     move-result p1
 
     iput p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pageHeight:I
 
-    .line 67
+    .line 66
     invoke-virtual {p0, v1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->setOrientation(I)V
 
-    .line 68
+    .line 67
     invoke-virtual {p0, v6}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->setWeightSum(F)V
 
-    .line 69
+    .line 68
     new-instance p1, Landroid/widget/ScrollView;
 
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getContext()Landroid/content/Context;
@@ -367,7 +367,7 @@
 
     iput-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
-    .line 70
+    .line 69
     new-instance p1, Landroid/widget/LinearLayout;
 
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getContext()Landroid/content/Context;
@@ -376,10 +376,10 @@
 
     invoke-direct {p1, p2}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 71
+    .line 70
     invoke-virtual {p1, v0}, Landroid/widget/LinearLayout;->setOrientation(I)V
 
-    .line 72
+    .line 71
     iget-object p2, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
     new-instance p3, Landroid/widget/FrameLayout$LayoutParams;
@@ -390,7 +390,7 @@
 
     invoke-virtual {p2, p1, p3}, Landroid/widget/ScrollView;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 74
+    .line 73
     sget-object p2, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->T9_ROWS:[Ljava/lang/String;
 
     array-length p3, p2
@@ -402,7 +402,7 @@
 
     aget-object v2, p2, v0
 
-    .line 75
+    .line 74
     new-instance v3, Landroid/widget/LinearLayout;
 
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getContext()Landroid/content/Context;
@@ -411,7 +411,7 @@
 
     invoke-direct {v3, v6}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 76
+    .line 75
     invoke-virtual {v2, v5}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
     move-result-object v2
@@ -431,7 +431,7 @@
 
     goto :goto_2
 
-    .line 77
+    .line 76
     :cond_1
     new-instance v2, Landroid/widget/LinearLayout$LayoutParams;
 
@@ -441,12 +441,12 @@
 
     invoke-virtual {p1, v3, v2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 74
+    .line 73
     add-int/lit8 v0, v0, 0x1
 
     goto :goto_1
 
-    .line 79
+    .line 78
     :cond_2
     iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
@@ -460,14 +460,14 @@
 
     invoke-virtual {p0, p1, p2}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 80
+    .line 79
     invoke-direct {p0, p0, v4}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->cell(Landroid/widget/LinearLayout;Ljava/lang/String;)Landroid/widget/TextView;
 
     move-result-object p1
 
     iput-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
-    .line 81
+    .line 80
     iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
     invoke-virtual {p1}, Landroid/widget/TextView;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
@@ -478,13 +478,13 @@
 
     iput p2, p1, Landroid/view/ViewGroup$LayoutParams;->height:I
 
-    .line 82
+    .line 81
     invoke-direct {p0, v1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expand(Z)V
 
-    .line 83
+    .line 82
     return-void
 
-    .line 85
+    .line 84
     :cond_3
     invoke-virtual {p2}, Landroid/view/View;->getHeight()I
 
@@ -504,7 +504,7 @@
 
     move-result p1
 
-    .line 86
+    .line 85
     const/4 p2, 0x0
 
     :goto_3
@@ -514,7 +514,7 @@
 
     if-ge p2, v2, :cond_6
 
-    .line 87
+    .line 86
     new-instance v2, Landroid/widget/LinearLayout;
 
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getContext()Landroid/content/Context;
@@ -523,10 +523,10 @@
 
     invoke-direct {v2, v3}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
 
-    .line 88
+    .line 87
     invoke-virtual {v2, v6}, Landroid/widget/LinearLayout;->setWeightSum(F)V
 
-    .line 89
+    .line 88
     sget-object v3, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ROWS:[Ljava/lang/String;
 
     aget-object v3, v3, p2
@@ -550,7 +550,7 @@
 
     goto :goto_4
 
-    .line 90
+    .line 89
     :cond_4
     if-nez p2, :cond_5
 
@@ -560,7 +560,7 @@
 
     iput-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
-    .line 91
+    .line 90
     :cond_5
     new-instance v3, Landroid/widget/LinearLayout$LayoutParams;
 
@@ -568,12 +568,12 @@
 
     invoke-virtual {p0, v2, v3}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 86
+    .line 85
     add-int/lit8 p2, p2, 0x1
 
     goto :goto_3
 
-    .line 93
+    .line 92
     :cond_6
     if-nez p3, :cond_7
 
@@ -585,14 +585,14 @@
     :goto_5
     invoke-direct {p0, v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expand(Z)V
 
-    .line 94
+    .line 93
     return-void
 .end method
 
 .method public static afterCommit(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Ljava/lang/CharSequence;)V
     .locals 1
 
-    .line 146
+    .line 145
     iget-boolean v0, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->t9CommaPending:Z
 
     if-eqz v0, :cond_0
@@ -605,15 +605,15 @@
 
     if-eqz p1, :cond_0
 
-    .line 147
+    .line 146
     const/4 p1, 0x0
 
     iput-boolean p1, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->t9CommaPending:Z
 
-    .line 148
+    .line 147
     invoke-static {p0, v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->attach(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Ljava/lang/String;)V
 
-    .line 150
+    .line 149
     :cond_0
     return-void
 .end method
@@ -621,28 +621,28 @@
 .method private static attach(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Ljava/lang/String;)V
     .locals 4
 
-    .line 196
+    .line 179
     invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->getKeyboardArea()Landroid/view/View;
 
     move-result-object v0
 
-    .line 197
+    .line 180
     instance-of v1, v0, Landroid/widget/FrameLayout;
 
     if-nez v1, :cond_0
 
     return-void
 
-    .line 198
+    .line 181
     :cond_0
     new-instance v1, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
 
     invoke-direct {v1, p0, v0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;-><init>(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Landroid/view/View;Ljava/lang/String;)V
 
-    .line 199
+    .line 182
     iput-object v1, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->digitSymbolPanel:Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
 
-    .line 200
+    .line 183
     new-instance p0, Landroid/widget/FrameLayout$LayoutParams;
 
     const/4 p1, -0x2
@@ -653,24 +653,24 @@
 
     invoke-direct {p0, v3, p1, v2}, Landroid/widget/FrameLayout$LayoutParams;-><init>(III)V
 
-    .line 202
+    .line 185
     iget p1, v1, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->topInset:I
 
     iput p1, p0, Landroid/widget/FrameLayout$LayoutParams;->topMargin:I
 
-    .line 203
+    .line 186
     check-cast v0, Landroid/widget/FrameLayout;
 
     invoke-virtual {v0, v1, p0}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 204
+    .line 187
     return-void
 .end method
 
 .method private cell(Landroid/widget/LinearLayout;Ljava/lang/String;)Landroid/widget/TextView;
     .locals 4
 
-    .line 97
+    .line 96
     new-instance v0, Landroid/widget/TextView;
 
     invoke-virtual {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getContext()Landroid/content/Context;
@@ -679,31 +679,31 @@
 
     invoke-direct {v0, v1}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
 
-    .line 98
+    .line 97
     const/16 v1, 0x11
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setGravity(I)V
 
-    .line 99
+    .line 98
     iget-object v1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->foreground:Landroid/content/res/ColorStateList;
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextColor(Landroid/content/res/ColorStateList;)V
 
-    .line 100
+    .line 99
     const/high16 v1, 0x41980000    # 19.0f
 
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setTextSize(F)V
 
-    .line 101
+    .line 100
     invoke-virtual {v0, p2}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 102
+    .line 101
     invoke-virtual {v0}, Landroid/widget/TextView;->setSingleLine()V
 
-    .line 103
+    .line 102
     invoke-virtual {v0, p0}, Landroid/widget/TextView;->setOnClickListener(Landroid/view/View$OnClickListener;)V
 
-    .line 104
+    .line 103
     new-instance p2, Landroid/widget/LinearLayout$LayoutParams;
 
     const/4 v1, -0x1
@@ -716,27 +716,27 @@
 
     invoke-virtual {p1, v0, p2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 105
+    .line 104
     return-object v0
 .end method
 
 .method public static dismiss(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;)V
     .locals 2
 
-    .line 129
+    .line 128
     const/4 v0, 0x0
 
     iput-boolean v0, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->t9CommaPending:Z
 
-    .line 130
+    .line 129
     iget-object v0, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->digitSymbolPanel:Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
 
-    .line 131
+    .line 130
     const/4 v1, 0x0
 
     iput-object v1, p0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->digitSymbolPanel:Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
 
-    .line 132
+    .line 131
     if-eqz v0, :cond_0
 
     invoke-virtual {v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getParent()Landroid/view/ViewParent;
@@ -747,7 +747,7 @@
 
     if-eqz p0, :cond_0
 
-    .line 133
+    .line 132
     invoke-virtual {v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getParent()Landroid/view/ViewParent;
 
     move-result-object p0
@@ -756,7 +756,7 @@
 
     invoke-virtual {p0, v0}, Landroid/view/ViewGroup;->removeView(Landroid/view/View;)V
 
-    .line 135
+    .line 134
     :cond_0
     return-void
 .end method
@@ -764,10 +764,10 @@
 .method private expand(Z)V
     .locals 6
 
-    .line 109
+    .line 108
     iput-boolean p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expanded:Z
 
-    .line 110
+    .line 109
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
     if-eqz p1, :cond_0
@@ -782,7 +782,7 @@
     :goto_0
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
 
-    .line 111
+    .line 110
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
     if-eqz p1, :cond_1
@@ -797,7 +797,7 @@
     :goto_1
     invoke-virtual {v0, v1}, Landroid/widget/TextView;->setContentDescription(Ljava/lang/CharSequence;)V
 
-    .line 112
+    .line 111
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
     const/16 v1, 0x8
@@ -808,7 +808,7 @@
 
     if-eqz v0, :cond_6
 
-    .line 113
+    .line 112
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
     invoke-virtual {v0, v3}, Landroid/widget/ScrollView;->getChildAt(I)Landroid/view/View;
@@ -817,14 +817,14 @@
 
     check-cast v0, Landroid/view/ViewGroup;
 
-    .line 114
+    .line 113
     if-nez p1, :cond_2
 
     iget-object v4, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
     invoke-virtual {v4, v3, v3}, Landroid/widget/ScrollView;->scrollTo(II)V
 
-    .line 115
+    .line 114
     :cond_2
     nop
 
@@ -835,7 +835,7 @@
 
     if-ge v2, v4, :cond_4
 
-    .line 116
+    .line 115
     invoke-virtual {v0, v2}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
 
     move-result-object v4
@@ -852,12 +852,12 @@
     :goto_3
     invoke-virtual {v4, v5}, Landroid/view/View;->setVisibility(I)V
 
-    .line 115
+    .line 114
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_2
 
-    .line 118
+    .line 117
     :cond_4
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
@@ -865,7 +865,7 @@
 
     move-result-object v0
 
-    .line 119
+    .line 118
     if-eqz p1, :cond_5
 
     iget p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pageHeight:I
@@ -878,15 +878,15 @@
     :goto_4
     iput p1, v0, Landroid/view/ViewGroup$LayoutParams;->height:I
 
-    .line 120
+    .line 119
     iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->page:Landroid/widget/ScrollView;
 
     invoke-virtual {p1, v0}, Landroid/widget/ScrollView;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
 
-    .line 121
+    .line 120
     return-void
 
-    .line 123
+    .line 122
     :cond_6
     nop
 
@@ -897,7 +897,7 @@
 
     if-ge v2, v0, :cond_8
 
-    .line 124
+    .line 123
     invoke-virtual {p0, v2}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getChildAt(I)Landroid/view/View;
 
     move-result-object v0
@@ -914,137 +914,88 @@
     :goto_6
     invoke-virtual {v0, v4}, Landroid/view/View;->setVisibility(I)V
 
-    .line 123
+    .line 122
     add-int/lit8 v2, v2, 0x1
 
     goto :goto_5
 
-    .line 126
+    .line 125
     :cond_8
     return-void
 .end method
 
-.method private getPairCaretTarget(Z)I
-    .locals 3
-
-    .line 161
-    iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
-
-    const/4 v1, 0x0
-
-    invoke-virtual {v0, v1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->getExtractedTextInApp(I)Landroid/view/inputmethod/ExtractedText;
-
-    move-result-object v0
-
-    .line 162
-    if-eqz v0, :cond_1
-
-    iget v1, v0, Landroid/view/inputmethod/ExtractedText;->startOffset:I
-
-    if-ltz v1, :cond_1
-
-    iget v1, v0, Landroid/view/inputmethod/ExtractedText;->selectionStart:I
-
-    if-ltz v1, :cond_1
-
-    iget v1, v0, Landroid/view/inputmethod/ExtractedText;->selectionEnd:I
-
-    if-gez v1, :cond_0
-
-    goto :goto_0
-
-    .line 164
-    :cond_0
-    iget v1, v0, Landroid/view/inputmethod/ExtractedText;->selectionStart:I
-
-    iget v2, v0, Landroid/view/inputmethod/ExtractedText;->selectionEnd:I
-
-    invoke-static {v1, v2}, Ljava/lang/Math;->min(II)I
-
-    move-result v1
-
-    .line 165
-    iget v0, v0, Landroid/view/inputmethod/ExtractedText;->startOffset:I
-
-    add-int/2addr v0, v1
-
-    xor-int/lit8 p1, p1, 0x1
-
-    add-int/2addr v0, p1
-
-    return v0
-
-    .line 163
-    :cond_1
-    :goto_0
-    const/4 p1, -0x1
-
-    return p1
-.end method
-
 .method private insertPair(Ljava/lang/CharSequence;Z)V
-    .locals 3
+    .locals 4
 
-    .line 177
-    invoke-direct {p0, p2}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->getPairCaretTarget(Z)I
+    .line 157
+    const/4 v0, 0x0
 
-    move-result v0
-
-    .line 178
-    nop
-
-    .line 179
-    iget-object v1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
-
-    invoke-interface {v1}, Landroid/view/inputmethod/InputConnection;->beginBatchEdit()Z
-
-    .line 181
     const/4 v1, 0x1
 
-    const/4 v2, 0x0
+    invoke-interface {p1, v0, v1}, Ljava/lang/CharSequence;->subSequence(II)Ljava/lang/CharSequence;
 
+    move-result-object v2
+
+    .line 158
+    const/4 v3, 0x2
+
+    invoke-interface {p1, v1, v3}, Ljava/lang/CharSequence;->subSequence(II)Ljava/lang/CharSequence;
+
+    move-result-object p1
+
+    .line 159
+    nop
+
+    .line 160
+    iget-object v3, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
+
+    invoke-interface {v3}, Landroid/view/inputmethod/InputConnection;->beginBatchEdit()Z
+
+    .line 162
     if-eqz p2, :cond_0
 
-    .line 182
+    .line 163
     :try_start_0
     iget-object p2, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
-    invoke-virtual {p2, v1, v2, p1, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z
+    invoke-virtual {p2, v1, v0, v2, v0}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z
 
     move-result v1
 
     goto :goto_0
 
-    .line 184
+    .line 165
     :cond_0
     iget-object p2, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
-    invoke-virtual {p2, p1, v2, v1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
+    invoke-virtual {p2, v2, v0, v1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
+
+    .line 166
+    nop
+
+    .line 172
+    :goto_0
+    if-eqz v1, :cond_1
+
+    iget-object p2, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
+
+    invoke-virtual {p2, p1, v0, v0}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
-    .line 185
-    nop
-
-    .line 188
-    :goto_0
+    .line 174
+    :cond_1
     iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
     invoke-interface {p1}, Landroid/view/inputmethod/InputConnection;->endBatchEdit()Z
 
-    .line 189
+    .line 175
     nop
 
-    .line 192
-    if-eqz v1, :cond_1
-
-    invoke-direct {p0, v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->moveCaretInsidePair(I)V
-
-    .line 193
-    :cond_1
+    .line 176
     return-void
 
-    .line 188
+    .line 174
     :catchall_0
     move-exception p1
 
@@ -1052,14 +1003,14 @@
 
     invoke-interface {p2}, Landroid/view/inputmethod/InputConnection;->endBatchEdit()Z
 
-    .line 189
+    .line 175
     throw p1
 .end method
 
 .method private static isPairedSymbol(Ljava/lang/CharSequence;)Z
     .locals 3
 
-    .line 153
+    .line 152
     const/4 v0, 0x0
 
     if-eqz p0, :cond_0
@@ -1072,7 +1023,7 @@
 
     if-ne v1, v2, :cond_0
 
-    .line 154
+    .line 153
     invoke-interface {p0, v0}, Ljava/lang/CharSequence;->charAt(I)C
 
     move-result p0
@@ -1092,44 +1043,18 @@
     :cond_0
     nop
 
-    .line 153
+    .line 152
     :goto_0
     return v0
-.end method
-
-.method private moveCaretInsidePair(I)V
-    .locals 1
-
-    .line 169
-    if-ltz p1, :cond_0
-
-    .line 170
-    iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
-
-    invoke-virtual {v0, p1, p1}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->setSelectionInApp(II)V
-
-    goto :goto_0
-
-    .line 172
-    :cond_0
-    iget-object p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
-
-    const/4 v0, -0x1
-
-    invoke-virtual {p1, v0, v0}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->offsetSelection(II)V
-
-    .line 174
-    :goto_0
-    return-void
 .end method
 
 .method public static show(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Z)V
     .locals 3
 
-    .line 138
+    .line 137
     invoke-static {p0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->dismiss(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;)V
 
-    .line 139
+    .line 138
     invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->getCurrentInputConnection()Landroid/view/inputmethod/InputConnection;
 
     move-result-object v0
@@ -1138,7 +1063,7 @@
 
     return-void
 
-    .line 140
+    .line 139
     :cond_0
     const-string v0, "."
 
@@ -1150,7 +1075,7 @@
 
     invoke-virtual {p0, v0, v1, v2}, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V
 
-    .line 141
+    .line 140
     :cond_1
     if-eqz p1, :cond_2
 
@@ -1162,7 +1087,7 @@
     :goto_0
     invoke-static {p0, v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->attach(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;Ljava/lang/String;)V
 
-    .line 142
+    .line 141
     return-void
 .end method
 
@@ -1171,7 +1096,7 @@
 .method public onClick(Landroid/view/View;)V
     .locals 4
 
-    .line 207
+    .line 190
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
     iget-object v0, v0, Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;->digitSymbolPanel:Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;
@@ -1180,7 +1105,7 @@
 
     return-void
 
-    .line 208
+    .line 191
     :cond_0
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->arrow:Landroid/widget/TextView;
 
@@ -1188,23 +1113,23 @@
 
     if-ne p1, v0, :cond_1
 
-    .line 209
+    .line 192
     iget-boolean p1, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expanded:Z
 
     xor-int/2addr p1, v1
 
     invoke-direct {p0, p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->expand(Z)V
 
-    .line 210
+    .line 193
     return-void
 
-    .line 212
+    .line 195
     :cond_1
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
     invoke-static {v0}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->dismiss(Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;)V
 
-    .line 213
+    .line 196
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
     if-eqz v0, :cond_8
@@ -1221,7 +1146,7 @@
 
     goto :goto_2
 
-    .line 214
+    .line 197
     :cond_2
     check-cast p1, Landroid/widget/TextView;
 
@@ -1229,26 +1154,26 @@
 
     move-result-object p1
 
-    .line 215
+    .line 198
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pending:Ljava/lang/String;
 
     const/4 v2, 0x0
 
     if-nez v0, :cond_4
 
-    .line 216
+    .line 199
     invoke-static {p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z
 
     move-result v0
 
-    .line 217
+    .line 200
     if-eqz v0, :cond_3
 
     invoke-direct {p0, p1, v2}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->insertPair(Ljava/lang/CharSequence;Z)V
 
     goto :goto_0
 
-    .line 218
+    .line 201
     :cond_3
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
@@ -1256,7 +1181,7 @@
 
     goto :goto_0
 
-    .line 219
+    .line 202
     :cond_4
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->pending:Ljava/lang/String;
 
@@ -1274,7 +1199,7 @@
 
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->connection:Landroid/view/inputmethod/InputConnection;
 
-    .line 220
+    .line 203
     invoke-interface {v0, v2}, Landroid/view/inputmethod/InputConnection;->getSelectedText(I)Ljava/lang/CharSequence;
 
     move-result-object v0
@@ -1285,19 +1210,19 @@
 
     if-eqz v0, :cond_7
 
-    .line 221
+    .line 204
     invoke-static {p1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z
 
     move-result v0
 
-    .line 222
+    .line 205
     if-eqz v0, :cond_5
 
     invoke-direct {p0, p1, v1}, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->insertPair(Ljava/lang/CharSequence;Z)V
 
     goto :goto_1
 
-    .line 223
+    .line 206
     :cond_5
     iget-object v0, p0, Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;->ime:Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;
 
@@ -1305,17 +1230,17 @@
 
     goto :goto_1
 
-    .line 219
+    .line 202
     :cond_6
     :goto_0
     nop
 
-    .line 225
+    .line 208
     :cond_7
     :goto_1
     return-void
 
-    .line 213
+    .line 196
     :cond_8
     :goto_2
     return-void
