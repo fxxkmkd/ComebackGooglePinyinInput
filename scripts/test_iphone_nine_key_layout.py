@@ -383,7 +383,7 @@ def main() -> int:
         panel = decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali"
         correct_panel = panel.read_text(encoding="utf-8")
         for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener(",
-                       "->commitPair(", "->commitClosingSymbol(", "->subSequence(",
+                       "->insertPair(", "->offsetSelection(II)V",
                        "ScrollView;->addView(", "ScrollView;->scrollTo("):
             write(panel, correct_panel.replace(marker, "->missing("))
             try:
@@ -392,6 +392,28 @@ def main() -> int:
                 pass
             else:
                 raise AssertionError(f"Verifier accepted a disconnected panel: {marker}")
+        write(panel, correct_panel)
+
+        # A paired symbol must be replaced as one string and only then move
+        # the selection back by one character. Reintroducing split commits or
+        # dropping the caret adjustment must fail the final-APK verifier.
+        pair_helper_marker = ".method private insertPair(Ljava/lang/CharSequence;Z)V"
+        if pair_helper_marker not in correct_panel:
+            raise AssertionError("Generated panel is missing the complete-pair helper")
+        pair_helper = correct_panel.split(pair_helper_marker, 1)[1].split(".end method", 1)[0]
+        broken_pair_helpers = (
+            pair_helper.replace("GoogleInputMethodService;->offsetSelection(II)V", "Missing;->offsetSelection(II)V"),
+            pair_helper.replace("GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V",
+                                "Missing;->commitText(Ljava/lang/CharSequence;ZI)V"),
+        )
+        for broken_pair_helper in broken_pair_helpers:
+            write(panel, correct_panel.replace(pair_helper, broken_pair_helper, 1))
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError("Verifier accepted pair insertion without a complete pair/caret move")
         write(panel, correct_panel)
 
         # Detect drift in the packed rows, including escaped Unicode and quotes.

@@ -153,16 +153,22 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
                 && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
     }
 
-    private void commitClosingSymbol(CharSequence symbol) {
-        // InputConnection's cursor position is relative to the inserted text.
-        // Committing the closing half with position 0 leaves the caret just
-        // before it, avoiding a stale SelectionChangeTracker offset.
-        ime.commitText(symbol.subSequence(1, 2), false, 0);
-    }
-
-    private void commitPair(CharSequence symbol) {
-        ime.commitText(symbol.subSequence(0, 1), false, 1);
-        commitClosingSymbol(symbol);
+    private void insertPair(CharSequence symbol, boolean replacePending) {
+        boolean inserted = false;
+        connection.beginBatchEdit();
+        try {
+            if (replacePending) {
+                inserted = ime.replaceText(1, 0, symbol, false);
+            } else {
+                ime.commitText(symbol, false, 1);
+                inserted = true;
+            }
+        } finally {
+            connection.endBatchEdit();
+        }
+        // Move only after the batch has finished so SelectionChangeTracker
+        // sees the final selection produced by the complete pair insertion.
+        if (inserted) ime.offsetSelection(-1, -1);
     }
 
     private static void attach(GoogleInputMethodService service, String pending) {
@@ -187,28 +193,13 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         CharSequence symbol = ((TextView) view).getText();
         if (pending == null) {
             boolean pair = isPairedSymbol(symbol);
-            if (pair) connection.beginBatchEdit();
-            try {
-                if (pair) commitPair(symbol);
-                else ime.commitText(symbol, false, 1);
-            } finally {
-                if (pair) connection.endBatchEdit();
-            }
+            if (pair) insertPair(symbol, false);
+            else ime.commitText(symbol, false, 1);
         } else if (TextUtils.equals(pending, connection.getTextBeforeCursor(1, 0))
                 && TextUtils.isEmpty(connection.getSelectedText(0))) {
             boolean pair = isPairedSymbol(symbol);
-            if (pair) connection.beginBatchEdit();
-            try {
-                if (pair) {
-                    if (ime.replaceText(1, 0, symbol.subSequence(0, 1), false)) {
-                        commitClosingSymbol(symbol);
-                    }
-                } else {
-                    ime.replaceText(1, 0, symbol, false);
-                }
-            } finally {
-                if (pair) connection.endBatchEdit();
-            }
+            if (pair) insertPair(symbol, true);
+            else ime.replaceText(1, 0, symbol, false);
         }
     }
 }

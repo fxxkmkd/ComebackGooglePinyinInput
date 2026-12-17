@@ -435,29 +435,40 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
             and "->replaceText(IILjava/lang/CharSequence;Z)Z" in click and "->dismiss(" in click,
             "Digit candidates must expand and replace only the pending period")
     require(click.count("DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z") == 2
-            and click.count("->beginBatchEdit()Z") == 2
-            and "->commitPair(Ljava/lang/CharSequence;)V" in click
-            and "->commitClosingSymbol(Ljava/lang/CharSequence;)V" in click
-            and "->subSequence(II)Ljava/lang/CharSequence;" in click
-            and click.count("->endBatchEdit()Z") >= 2,
-            "Both direct and pending pair insertion must use split commits")
-    close_commit = panel.split(
-        ".method private commitClosingSymbol(Ljava/lang/CharSequence;)V", 1
+            and click.count("DigitSymbolPanel;->insertPair(Ljava/lang/CharSequence;Z)V") == 2,
+            "Both direct and pending pair insertion must use the shared complete-pair helper")
+    pair_insert = panel.split(
+        ".method private insertPair(Ljava/lang/CharSequence;Z)V", 1
     )[-1].split(".end method", 1)[0]
-    close_call = re.search(
+    batch_end = pair_insert.find("InputConnection;->endBatchEdit()Z")
+    caret_move = pair_insert.find("GoogleInputMethodService;->offsetSelection(II)V")
+    commit_pair_call = re.search(
         r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->commitText\(Ljava/lang/CharSequence;ZI\)V",
-        close_commit,
+        pair_insert,
     )
-    require("->subSequence(II)Ljava/lang/CharSequence;" in close_commit
-            and close_call is not None
-            and len([register.strip() for register in close_call.group(1).split(",")]) == 4
-            and close_call.group(1).split(",")[-1].strip()
-                == close_call.group(1).split(",")[-2].strip()
+    replace_pair_call = re.search(
+        r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->replaceText\(IILjava/lang/CharSequence;Z\)Z",
+        pair_insert,
+    )
+    caret_call = re.search(
+        r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->offsetSelection\(II\)V",
+        pair_insert,
+    )
+    require(commit_pair_call is not None and replace_pair_call is not None
+            and commit_pair_call.group(1).split(",")[1].strip() == "p1"
+            and replace_pair_call.group(1).split(",")[3].strip() == "p1"
+            and "InputConnection;->beginBatchEdit()Z" in pair_insert
+            and batch_end >= 0 and caret_move > batch_end
+            and caret_call is not None
+            and len(caret_call.group(1).split(",")) == 3
+            and caret_call.group(1).split(",")[1].strip()
+                == caret_call.group(1).split(",")[2].strip()
             and re.search(
-                r"const/4\s+" + re.escape(close_call.group(1).split(",")[-1].strip()) + r",\s*0x0",
-                close_commit,
-            ) is not None,
-            "The actual closing-half helper must commit with a zero cursor position")
+                r"const/4\s+" + re.escape(caret_call.group(1).split(",")[1].strip()) + r",\s*-0x1",
+                pair_insert,
+            ) is not None
+            and "CharSequence;->subSequence(II)Ljava/lang/CharSequence;" not in pair_insert,
+            "Insert the complete pair once, finish the batch, then move the caret between its halves")
     for method in ("onFinishInputView", "onStartInput", "onSelectionChanged"):
         body = service.split(f".method public {method}(", 1)[1].split(".end method", 1)[0]
         require("DigitSymbolPanel;->dismiss(" in body, f"Dismiss stale digit panel on {method}")
