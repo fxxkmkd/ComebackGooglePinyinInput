@@ -42,6 +42,66 @@ def patch_iphone_t9_punctuation_candidates(decoded: Path) -> None:
     goto :goto_0
     :stock_punctuation
 """)
+    candidate_caret = ".method protected onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z\n"
+    if candidate_caret in processor.read_text(encoding="utf-8"):
+        raise RuntimeError("The T9 paired-symbol caret hook is already patched")
+    processor_text = processor.read_text(encoding="utf-8")
+    method = """.method protected onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
+    .locals 6
+
+    invoke-super {p0, p1, p2}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;->onSelectTextCandidate(Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;Z)Z
+    move-result v0
+
+    if-eqz v0, :t9_pair_return
+    if-eqz p2, :t9_pair_return
+    if-eqz p1, :t9_pair_return
+    invoke-virtual {p0}, Lcom/google/android/apps/inputmethod/libs/hmm/AbstractHmmDecodeProcessor;->isComposing()Z
+    move-result v2
+    if-nez v2, :t9_pair_return
+    iget-object v1, p1, Lcom/google/android/apps/inputmethod/libs/framework/core/Candidate;->a:Ljava/lang/CharSequence;
+    if-eqz v1, :t9_pair_return
+    invoke-interface {v1}, Ljava/lang/CharSequence;->toString()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v1}, Ljava/lang/String;->length()I
+    move-result v2
+    const/4 v3, 0x2
+    if-ne v2, v3, :t9_pair_return
+
+    const-string v2, "''"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-nez v2, :t9_pair_move_caret
+
+    const/4 v2, 0x0
+    const/4 v3, 0x1
+    invoke-virtual {v1, v2, v3}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+    move-result-object v2
+    invoke-static {v2}, Lcom/google/android/inputmethod/pinyin/pairauto/PairedPunctuationProcessor;->a(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v4
+    if-eqz v4, :t9_pair_return
+    const/4 v2, 0x1
+    const/4 v3, 0x2
+    invoke-virtual {v1, v2, v3}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v4, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :t9_pair_return
+
+    :t9_pair_move_caret
+    iget-object v1, p0, Lcom/google/android/apps/inputmethod/libs/framework/ime/BaseDecodeProcessor;->mImeProcessorDelegate:Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;
+    if-eqz v1, :t9_pair_return
+    const/4 v2, -0x1
+    const/4 v3, -0x1
+    invoke-static {v2, v3, p0}, Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;->a(IILjava/lang/Object;)Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;
+    move-result-object v2
+    invoke-interface {v1, v2}, Lcom/google/android/apps/inputmethod/libs/framework/ime/IImeProcessorDelegate;->processMessage(Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;)Z
+
+    :t9_pair_return
+    return v0
+.end method
+
+"""
+    processor.write_text(processor_text.rstrip() + "\n\n" + method, encoding="utf-8", newline="")
     core = "Lcom/google/android/apps/inputmethod/libs/framework/core/"
     service = decoded / ("smali/" + core[1:] + "GoogleInputMethodService.smali")
     panel = "Lcom/google/android/inputmethod/pinyin/DigitSymbolPanel;"

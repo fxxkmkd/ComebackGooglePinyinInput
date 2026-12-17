@@ -378,6 +378,22 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
             and ('"，"' in event or r'"\uff0c"' in event)
             and 0 <= event.find("->finishComposing()V") < event.find("AbstractHmmDecodeProcessor;->commitText(Ljava/lang/CharSequence;)V"),
             "The tagged Chinese key must finish composition before committing the comma")
+    candidate_hook = processor.split(
+        ".method protected onSelectTextCandidate(", 1
+    )[-1].split(".end method", 1)[0]
+    candidate_hook_normalized = candidate_hook.replace(r"\'", "'")
+    require(
+        "invoke-super {p0, p1, p2}, Lcom/google/android/apps/inputmethod/pinyin/ime/hmm/AbstractHmmPinyinDecodeProcessor;->onSelectTextCandidate(" in candidate_hook
+        and re.search(r"if-eqz p2, :\w+", candidate_hook) is not None
+        and re.search(r"if-eqz v\d+, :\w+", candidate_hook) is not None
+        and "AbstractHmmDecodeProcessor;->isComposing()Z" in candidate_hook
+        and "PairedPunctuationProcessor;->a(Ljava/lang/String;)Ljava/lang/String;" in candidate_hook
+        and "const-string" in candidate_hook_normalized
+        and "''" in candidate_hook_normalized
+        and "ProcessMessage;->a(IILjava/lang/Object;)Lcom/google/android/apps/inputmethod/libs/framework/ime/ProcessMessage;" in candidate_hook
+        and len(re.findall(r"const/4 v\d+, -0x1", candidate_hook)) >= 2,
+        "Tapping a paired symbol from the Chinese T9 1-key list must move the caret inside it after native selection",
+    )
     panel = (decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali").read_text(encoding="utf-8")
     rows = panel.split(".method static constructor <clinit>()V", 1)[1].split(".end method", 1)[0]
     encoded = re.findall(r'^\s*const-string(?:/jumbo)? v\d+, "(.*)"$', rows, re.MULTILINE)

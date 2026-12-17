@@ -474,7 +474,7 @@ def main() -> int:
             raise AssertionError("Verifier accepted a header disconnected from T9 candidates")
         write(keyboard_helper, correct_keyboard_helper)
 
-        # Apktool escapes # and can normalize ￥ to ¥ in a decode/rebuild
+        # Apktool escapes # and can normalize yen symbols during decode/rebuild.
         # round-trip. The final-APK verifier must accept that equivalent form.
         function_keys = decoded / "res/xml/softkeys_function.xml"
         decoded_keys = function_keys.read_text(encoding="utf-8")
