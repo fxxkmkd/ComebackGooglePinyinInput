@@ -6,6 +6,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -153,7 +154,27 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
                 && PAIR_OPENERS.indexOf(symbol.charAt(0)) >= 0;
     }
 
+    private int getPairCaretTarget(boolean replacePending) {
+        // Snapshot the editor's real selection before changing text. The IME
+        // offset helper can still hold the old selection while commitText is
+        // being delivered to remote editors such as WebView-based apps.
+        ExtractedText extracted = ime.getExtractedTextInApp(0);
+        if (extracted == null || extracted.startOffset < 0
+                || extracted.selectionStart < 0 || extracted.selectionEnd < 0) return -1;
+        int selectionStart = Math.min(extracted.selectionStart, extracted.selectionEnd);
+        return extracted.startOffset + selectionStart + (replacePending ? 0 : 1);
+    }
+
+    private void moveCaretInsidePair(int absoluteCaret) {
+        if (absoluteCaret >= 0) {
+            ime.setSelectionInApp(absoluteCaret, absoluteCaret);
+        } else {
+            ime.offsetSelection(-1, -1);
+        }
+    }
+
     private void insertPair(CharSequence symbol, boolean replacePending) {
+        int caretTarget = getPairCaretTarget(replacePending);
         boolean inserted = false;
         connection.beginBatchEdit();
         try {
@@ -166,9 +187,9 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         } finally {
             connection.endBatchEdit();
         }
-        // Move only after the batch has finished so SelectionChangeTracker
-        // sees the final selection produced by the complete pair insertion.
-        if (inserted) ime.offsetSelection(-1, -1);
+        // Restore the exact target derived from the editor selection before
+        // insertion, after the complete pair has been committed.
+        if (inserted) moveCaretInsidePair(caretTarget);
     }
 
     private static void attach(GoogleInputMethodService service, String pending) {

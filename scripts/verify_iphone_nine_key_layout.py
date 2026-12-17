@@ -437,11 +437,19 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
     require(click.count("DigitSymbolPanel;->isPairedSymbol(Ljava/lang/CharSequence;)Z") == 2
             and click.count("DigitSymbolPanel;->insertPair(Ljava/lang/CharSequence;Z)V") == 2,
             "Both direct and pending pair insertion must use the shared complete-pair helper")
+    target_caret = panel.split(
+        ".method private getPairCaretTarget(Z)I", 1
+    )[-1].split(".end method", 1)[0]
+    move_caret = panel.split(
+        ".method private moveCaretInsidePair(I)V", 1
+    )[-1].split(".end method", 1)[0]
     pair_insert = panel.split(
         ".method private insertPair(Ljava/lang/CharSequence;Z)V", 1
     )[-1].split(".end method", 1)[0]
     batch_end = pair_insert.find("InputConnection;->endBatchEdit()Z")
-    caret_move = pair_insert.find("GoogleInputMethodService;->offsetSelection(II)V")
+    caret_move = pair_insert.find("DigitSymbolPanel;->moveCaretInsidePair(I)V")
+    target_read = pair_insert.find("DigitSymbolPanel;->getPairCaretTarget(Z)I")
+    batch_start = pair_insert.find("InputConnection;->beginBatchEdit()Z")
     commit_pair_call = re.search(
         r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->commitText\(Ljava/lang/CharSequence;ZI\)V",
         pair_insert,
@@ -450,25 +458,25 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
         r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->replaceText\(IILjava/lang/CharSequence;Z\)Z",
         pair_insert,
     )
-    caret_call = re.search(
-        r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->offsetSelection\(II\)V",
-        pair_insert,
-    )
     require(commit_pair_call is not None and replace_pair_call is not None
             and commit_pair_call.group(1).split(",")[1].strip() == "p1"
             and replace_pair_call.group(1).split(",")[3].strip() == "p1"
-            and "InputConnection;->beginBatchEdit()Z" in pair_insert
+            and batch_start >= 0 and target_read >= 0 and target_read < batch_start
             and batch_end >= 0 and caret_move > batch_end
-            and caret_call is not None
-            and len(caret_call.group(1).split(",")) == 3
-            and caret_call.group(1).split(",")[1].strip()
-                == caret_call.group(1).split(",")[2].strip()
-            and re.search(
-                r"const/4\s+" + re.escape(caret_call.group(1).split(",")[1].strip()) + r",\s*-0x1",
-                pair_insert,
-            ) is not None
             and "CharSequence;->subSequence(II)Ljava/lang/CharSequence;" not in pair_insert,
-            "Insert the complete pair once, finish the batch, then move the caret between its halves")
+            "Read the editor selection first, insert the complete pair once, then restore the caret")
+    extracted_call = "GoogleInputMethodService;->getExtractedTextInApp(I)Landroid/view/inputmethod/ExtractedText;"
+    selection_call = "GoogleInputMethodService;->setSelectionInApp(II)V"
+    fallback_call = "GoogleInputMethodService;->offsetSelection(II)V"
+    require(extracted_call in target_caret and selection_call in move_caret
+            and fallback_call in move_caret
+            and target_caret.count("ExtractedText;->selectionStart:I") >= 2
+            and "ExtractedText;->selectionEnd:I" in target_caret
+            and "ExtractedText;->startOffset:I" in target_caret
+            and "Math;->min(II)I" in target_caret
+            and re.search(r"xor-int/lit8 p\d+, p\d+, 0x1", target_caret) is not None
+            and move_caret.find(selection_call) < move_caret.find(fallback_call),
+            "Snapshot the editor selection, account for each insertion route, and set the absolute caret")
     for method in ("onFinishInputView", "onStartInput", "onSelectionChanged"):
         body = service.split(f".method public {method}(", 1)[1].split(".end method", 1)[0]
         require("DigitSymbolPanel;->dismiss(" in body, f"Dismiss stale digit panel on {method}")

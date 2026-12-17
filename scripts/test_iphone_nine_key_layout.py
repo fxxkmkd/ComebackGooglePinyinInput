@@ -383,7 +383,7 @@ def main() -> int:
         panel = decoded / "smali/com/google/android/inputmethod/pinyin/DigitSymbolPanel.smali"
         correct_panel = panel.read_text(encoding="utf-8")
         for marker in ("->replaceText(", "->addView(", "->expand(Z)V", "->setOnClickListener(",
-                       "->insertPair(", "->offsetSelection(II)V",
+                       "->insertPair(", "->moveCaretInsidePair(", "->getPairCaretTarget(",
                        "ScrollView;->addView(", "ScrollView;->scrollTo("):
             write(panel, correct_panel.replace(marker, "->missing("))
             try:
@@ -402,7 +402,7 @@ def main() -> int:
             raise AssertionError("Generated panel is missing the complete-pair helper")
         pair_helper = correct_panel.split(pair_helper_marker, 1)[1].split(".end method", 1)[0]
         broken_pair_helpers = (
-            pair_helper.replace("GoogleInputMethodService;->offsetSelection(II)V", "Missing;->offsetSelection(II)V"),
+            pair_helper.replace("DigitSymbolPanel;->moveCaretInsidePair(I)V", "Missing;->moveCaretInsidePair(I)V"),
             pair_helper.replace("GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V",
                                 "Missing;->commitText(Ljava/lang/CharSequence;ZI)V"),
         )
@@ -415,6 +415,31 @@ def main() -> int:
             else:
                 raise AssertionError("Verifier accepted pair insertion without a complete pair/caret move")
         write(panel, correct_panel)
+
+        caret_helper_marker = ".method private moveCaretInsidePair(I)V"
+        target_helper_marker = ".method private getPairCaretTarget(Z)I"
+        correct_panel.split(target_helper_marker, 1)[1].split(".end method", 1)[0]
+        for missing in (
+            "GoogleInputMethodService;->getExtractedTextInApp(I)Landroid/view/inputmethod/ExtractedText;",
+        ):
+            write(panel, correct_panel.replace(missing, "Missing;->missing()V", 1))
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError(f"Verifier accepted caret helper without {missing}")
+            write(panel, correct_panel)
+        for missing in ("GoogleInputMethodService;->setSelectionInApp(II)V",
+                        "ExtractedText;->selectionStart:I"):
+            write(panel, correct_panel.replace(missing, "Missing;->missing()V"))
+            try:
+                verify(decoded)
+            except RuntimeError:
+                pass
+            else:
+                raise AssertionError(f"Verifier accepted caret positioning without {missing}")
+            write(panel, correct_panel)
 
         # Detect drift in the packed rows, including escaped Unicode and quotes.
         if decode_smali_string(r"\'") != "'":

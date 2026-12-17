@@ -38,6 +38,8 @@ public abstract class GoogleInputMethodService extends android.inputmethodservic
     public com.google.android.inputmethod.pinyin.DigitSymbolPanel digitSymbolPanel;
     public boolean t9CommaPending;
     public abstract void offsetSelection(int start, int end);
+    public abstract android.view.inputmethod.ExtractedText getExtractedTextInApp(int flags);
+    public abstract void setSelectionInApp(int start, int end);
     public abstract android.view.View getKeyboardArea();
     public abstract void commitText(CharSequence text, boolean correction, int cursor);
     public abstract boolean replaceText(int before, int after, CharSequence text, boolean composing);
