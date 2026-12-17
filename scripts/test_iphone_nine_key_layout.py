@@ -20,6 +20,10 @@ def write(path: Path, content: str) -> None:
 
 
 def main() -> int:
+    panel_source = (ROOT / "patches/java/com/google/android/inputmethod/pinyin/DigitSymbolPanel.java").read_text(encoding="utf-8")
+    if '"， 。 ？ ！ …… ～ #"' not in panel_source:
+        raise AssertionError("The Java T9 symbol source must include the full-width question mark")
+
     with tempfile.TemporaryDirectory(prefix="iphone-nine-key-") as temp_dir:
         decoded = Path(temp_dir)
         write(

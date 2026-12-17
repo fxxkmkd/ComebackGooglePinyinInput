@@ -80,7 +80,7 @@
 
     new-array v1, v1, [Ljava/lang/String;
 
-    const-string v6, "\uff0c \u3002 \uff01 \u2026\u2026 \uff5e #"
+    const-string v6, "\uff0c \u3002 \uff1f \uff01 \u2026\u2026 \uff5e #"
 
     aput-object v6, v1, v2
 

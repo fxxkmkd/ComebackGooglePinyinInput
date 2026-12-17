@@ -20,7 +20,7 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
         ", : - / % ¥", "$ @ # ^ + −", "× ÷ = () ° ℃", "°F £ €"
     };
     private static final String[] T9_ROWS = {
-        "， 。 ！ …… ～ #", "： 、 “” ‘’ （） -", "—— ； @ * _ ~", "% & · • / \\",
+        "， 。 ？ ！ …… ～ #", "： 、 “” ‘’ （） -", "—— ； @ * _ ~", "% & · • / \\",
         "《》 〈〉 「」 『』 〔〕 【】", "［］ [] ｛｝ {} () <>", "+ − × ÷ = ^", "¥ $ £ € °C °F",
         ", . : ; ? !", "｜ | ← ↑ → ↓", "\" ' … ￥ ＄ ￡", "＋ － ／ ＼ ＝ °", "＊ ＃ ＠ ％ ＆ ＿"
     };

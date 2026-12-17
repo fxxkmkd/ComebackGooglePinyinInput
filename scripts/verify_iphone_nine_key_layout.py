@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 EXPECTED_T9_PUNCTUATION_ROWS = (
-    ('，', '。', '！', '……', '～', '#'),
+    ('，', '。', '？', '！', '……', '～', '#'),
     ('：', '、', '“”', '‘’', '（）', '-'),
     ('——', '；', '@', '*', '_', '~'),
     ('%', '&', '·', '•', '/', '\\'),
@@ -403,7 +403,7 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
     require(len(re.findall(
         r"new-instance \w+, Landroid/widget/ScrollView;", panel)) == 1
         and "ScrollView;->addView(" in panel and "ScrollView;->scrollTo(" in panel,
-        "All six T9 columns must share a single scroll container")
+        "All T9 symbol rows must share a single scroll container")
     service = (decoded / "smali/com/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService.smali").read_text(encoding="utf-8")
     dispatch = service.split(".method public dispatchEvent(", 1)[1].split(".end method", 1)[0]
     require("-0x2725" in dispatch and '"iphone_digit_symbols_replace_period"' in dispatch
