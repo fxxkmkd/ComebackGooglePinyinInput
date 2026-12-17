@@ -443,28 +443,28 @@ def verify_t9_punctuation_order(decoded: Path) -> None:
     batch_end = pair_insert.find("InputConnection;->endBatchEdit()Z")
     batch_start = pair_insert.find("InputConnection;->beginBatchEdit()Z")
     commit_calls = re.findall(
-        r"invoke-virtual \{([^}]*)\}, .*GoogleInputMethodService;->commitText\(Ljava/lang/CharSequence;ZI\)V",
+        r"invoke-interface \{([^}]*)\}, .*InputConnection;->commitText\(Ljava/lang/CharSequence;I\)Z",
         pair_insert,
     )
-    replace_call = "GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z"
+    delete_call = "InputConnection;->deleteSurroundingText(II)Z"
     open_commit = (
-        "invoke-virtual {p2, v2, v0, v1}, "
-        "Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;"
-        "->commitText(Ljava/lang/CharSequence;ZI)V"
+        "invoke-interface {p2, v2, v1}, "
+        "Landroid/view/inputmethod/InputConnection;"
+        "->commitText(Ljava/lang/CharSequence;I)Z"
     )
     close_commit = (
-        "invoke-virtual {p2, p1, v0, v0}, "
-        "Lcom/google/android/apps/inputmethod/libs/framework/core/GoogleInputMethodService;"
-        "->commitText(Ljava/lang/CharSequence;ZI)V"
+        "invoke-interface {p2, p1, v0}, "
+        "Landroid/view/inputmethod/InputConnection;"
+        "->commitText(Ljava/lang/CharSequence;I)Z"
     )
-    require(len(commit_calls) == 2 and replace_call in pair_insert
+    require(len(commit_calls) == 2 and delete_call in pair_insert
             and batch_start >= 0 and batch_end > batch_start
             and pair_insert.count("CharSequence;->subSequence(II)Ljava/lang/CharSequence;") == 2
             and open_commit in pair_insert and close_commit in pair_insert
             and pair_insert.find(open_commit) < pair_insert.find(close_commit)
-            and "GoogleInputMethodService;->setSelectionInApp(II)V" not in pair_insert
-            and "GoogleInputMethodService;->offsetSelection(II)V" not in pair_insert,
-            "Insert each pair half in order and place the caret before the closing half natively")
+            and "GoogleInputMethodService;->commitText(" not in pair_insert
+            and "GoogleInputMethodService;->replaceText(" not in pair_insert,
+            "Insert both pair halves directly into the target InputConnection, placing the caret between them")
     for method in ("onFinishInputView", "onStartInput", "onSelectionChanged"):
         body = service.split(f".method public {method}(", 1)[1].split(".end method", 1)[0]
         require("DigitSymbolPanel;->dismiss(" in body, f"Dismiss stale digit panel on {method}")

@@ -23,10 +23,10 @@ def main() -> int:
     panel_source = (ROOT / "patches/java/com/google/android/inputmethod/pinyin/DigitSymbolPanel.java").read_text(encoding="utf-8")
     if '"， 。 ？ ！ …… ～ #"' not in panel_source:
         raise AssertionError("The Java T9 symbol source must include the full-width question mark")
-    if ("ime.commitText(opening, false, 1)" not in panel_source
-            or "ime.commitText(closing, false, 0)" not in panel_source
-            or "ime.replaceText(1, 0, opening, false)" not in panel_source):
-        raise AssertionError("Paired symbols must use native cursor placement before the closing half")
+    if ("connection.commitText(opening, 1)" not in panel_source
+            or "connection.commitText(closing, 0)" not in panel_source
+            or "connection.deleteSurroundingText(1, 0)" not in panel_source):
+        raise AssertionError("Paired symbols must commit both halves directly to the target connection")
 
     with tempfile.TemporaryDirectory(prefix="iphone-nine-key-") as temp_dir:
         decoded = Path(temp_dir)
@@ -398,17 +398,16 @@ def main() -> int:
                 raise AssertionError(f"Verifier accepted a disconnected panel: {marker}")
         write(panel, correct_panel)
 
-        # Commit the opening half first, then place the caret before the
-        # closing half through InputConnection's native cursor-position rule.
+        # Commit both halves directly to the target input connection.
         pair_helper_marker = ".method private insertPair(Ljava/lang/CharSequence;Z)V"
         if pair_helper_marker not in correct_panel:
             raise AssertionError("Generated panel is missing the complete-pair helper")
         pair_helper = correct_panel.split(pair_helper_marker, 1)[1].split(".end method", 1)[0]
         broken_pair_helpers = (
-            pair_helper.replace("GoogleInputMethodService;->commitText(Ljava/lang/CharSequence;ZI)V",
-                                "Missing;->commitText(Ljava/lang/CharSequence;ZI)V", 1),
-            pair_helper.replace("GoogleInputMethodService;->replaceText(IILjava/lang/CharSequence;Z)Z",
-                                "Missing;->replaceText(IILjava/lang/CharSequence;Z)Z", 1),
+            pair_helper.replace("InputConnection;->commitText(Ljava/lang/CharSequence;I)Z",
+                                "Missing;->commitText(Ljava/lang/CharSequence;I)Z", 1),
+            pair_helper.replace("InputConnection;->deleteSurroundingText(II)Z",
+                                "Missing;->deleteSurroundingText(II)Z", 1),
         )
         for broken_pair_helper in broken_pair_helpers:
             write(panel, correct_panel.replace(pair_helper, broken_pair_helper, 1))
@@ -417,7 +416,7 @@ def main() -> int:
             except RuntimeError:
                 pass
             else:
-                raise AssertionError("Verifier accepted pair insertion without ordered native cursor placement")
+                raise AssertionError("Verifier accepted pair insertion without direct InputConnection calls")
         write(panel, correct_panel)
 
         # Detect drift in the packed rows, including escaped Unicode and quotes.

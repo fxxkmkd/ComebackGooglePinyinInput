@@ -156,20 +156,15 @@ public final class DigitSymbolPanel extends LinearLayout implements View.OnClick
     private void insertPair(CharSequence symbol, boolean replacePending) {
         CharSequence opening = symbol.subSequence(0, 1);
         CharSequence closing = symbol.subSequence(1, 2);
-        boolean opened = false;
         connection.beginBatchEdit();
         try {
-            if (replacePending) {
-                opened = ime.replaceText(1, 0, opening, false);
-            } else {
-                ime.commitText(opening, false, 1);
-                opened = true;
-            }
-            // Commit the closing half at the current caret with cursor 0.
-            // Android then leaves the caret before that inserted half, which
-            // is exactly between the two symbols and avoids a later selection
-            // update racing the target editor.
-            if (opened) ime.commitText(closing, false, 0);
+            // Write directly to the target editor. The service's non-correction
+            // commit path can queue text through the IME processor, which may
+            // leave only the first half when two commits are issued in a row.
+            if (replacePending) connection.deleteSurroundingText(1, 0);
+            connection.commitText(opening, 1);
+            // Cursor position 0 places it before the just-inserted closing half.
+            connection.commitText(closing, 0);
         } finally {
             connection.endBatchEdit();
         }
