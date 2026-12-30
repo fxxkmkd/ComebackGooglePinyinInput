@@ -245,7 +245,7 @@ public final class VoiceSpace {
         }
 
         void record() {
-            status("正在打开麦克风…");
+            status("正在打开麦克风……");
             MAIN.postDelayed(timeout, LIMIT * 1000L);
             MIC.execute(this::capture);
         }
@@ -254,7 +254,7 @@ public final class VoiceSpace {
             if (released) return;
             released = true;
             MAIN.removeCallbacks(timeout);
-            status("正在确认…");
+            status("正在确认……");
         }
 
         void capture() {

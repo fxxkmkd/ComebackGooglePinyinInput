@@ -13,6 +13,12 @@ IME = "Landroid/inputmethodservice/InputMethodService;"
 A = "{http://schemas.android.com/apk/res/android}"
 
 
+MODELS = {
+    "zh.tzf.gz": "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59",
+    "silero_vad.onnx.gz": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
+}
+
+
 def replace_once(path: Path, needle: str, replacement: str):
     source = path.read_text(encoding="utf-8")
     if source.count(needle) != 1:
@@ -135,10 +141,7 @@ def install(decoded: Path, assets: Path, label: str | None):
     tree.write(manifest, encoding="utf-8", xml_declaration=True)
     target = decoded / "assets/tinyasr"
     target.mkdir(parents=True)
-    for name, expected in (
-        ("zh.tzf.gz", "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59"),
-        ("silero_vad.onnx.gz", "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"),
-    ):
+    for name, expected in MODELS.items():
         if hashlib.sha256((assets / name).read_bytes()).hexdigest() != expected:
             raise RuntimeError("Unexpected TinyASR model: " + name)
         shutil.copyfile(assets / name, target / name)

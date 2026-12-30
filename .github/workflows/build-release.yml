@@ -56,7 +56,37 @@ env:
   FORMAL_APPLICATION_ID: com.fxxkmkd.comebackgooglepinyininput
 
 jobs:
+  voice:
+    if: github.event_name != 'workflow_dispatch' || inputs.operation != 'create_lineage'
+    name: Compile pinned tinyASR and verify Mandarin model
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build ARM64 voice assets
+        env:
+          NDK_VERSION: "28.2.13676358"
+        run: |
+          rustup target add aarch64-linux-android
+          ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
+          if [ ! -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          fi
+          python3 scripts/build_voice_assets.py --ndk "$ndk" --output work/voice-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-assets
+          path: work/voice-assets/
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
   build:
+    needs: voice
     if: github.event_name != 'workflow_dispatch' || inputs.operation != 'create_lineage'
     name: Build, sign and verify modern host
     runs-on: windows-latest
@@ -323,6 +353,12 @@ jobs:
             "ROTATION_MIN_SDK=$($config.rotationMinSdk)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
           }
 
+      - name: Fetch verified voice assets
+        uses: actions/download-artifact@v4
+        with:
+          name: voice-assets
+          path: work/voice-assets
+
       - name: Build signed official Compose Material 3 host
         shell: pwsh
         env:
@@ -333,6 +369,7 @@ jobs:
             "scripts/build_modern_settings_host.py",
             "--original", $env:ORIGINAL_APK,
             "--work", "work/release-build",
+            "--voice-assets", "work/voice-assets",
             "--output", "dist/$env:RELEASE_APK_NAME",
             "--application-id", $env:APPLICATION_ID,
             "--version-name", $env:EXPECTED_VERSION_NAME,
@@ -394,6 +431,7 @@ jobs:
             @("scripts/verify_modern_settings_runtime.py",
               "--project", "modern-settings", "--decoded", "work/final-decoded",
               "--apk", $apk),
+            @("scripts/verify_voice_space.py", $apk, "work/final-decoded"),
             @("scripts/verify_quick_bar_entries.py"),
             @("scripts/verify_floating_exclusion.py"),
             @("scripts/verify_native_contracts.py", "work/final-decoded"),
@@ -534,7 +572,7 @@ jobs:
           APK_SHA256: ${{ steps.artifact.outputs.sha256 }}
         run: |
           $signingLines = "- 签名证书：``$env:EXPECTED_CERT_SHA256``"
-          $upgradeNote = "- 安装说明：此版本使用独立包名和新签名，可与旧版同时安装；设置与词库数据独立保存。"
+          $upgradeNote = "- 安装说明：本仓库同包名、同签名的旧版可直接覆盖升级，无需卸载。独立语音试用版可与正式版并存。"
           if ($env:SIGNING_MODE -eq "migration") {
             $lastLegacySdk = [int]$env:ROTATION_MIN_SDK - 1
             $signingLines = "- 签名证书（SDK 23～$lastLegacySdk）：``$env:EXPECTED_CERT_SHA256``" + "`n" +
