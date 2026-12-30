@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 
@@ -80,16 +81,22 @@ def main() -> None:
     )
 
     soft_keyboard = soft_keyboard_path.read_text(encoding="utf-8")
-    branch_start = soft_keyboard.find("    .line 99\n    :cond_4")
-    branch_end = soft_keyboard.find("    .line 100", branch_start)
-    if branch_start < 0 or branch_end < 0:
+    # Baksmali renumbers conditional labels when the voice handler adds a branch.
+    # Check the normal child dispatch and cancellation on the same event instead.
+    method_start = soft_keyboard.index(".method public final b(Landroid/view/MotionEvent;)Z")
+    method_end = soft_keyboard.index(".end method", method_start)
+    branch = re.search(
+        r"    \.line 99\n    :cond_[0-9a-f]+\n(.*?)    \.line 100\n",
+        soft_keyboard[method_start:method_end],
+        re.DOTALL,
+    )
+    if not branch:
         raise RuntimeError("Missing standard SoftKeyboardView dispatch branch")
-    branch = soft_keyboard[branch_start:branch_end]
     require_in_order(
-        branch,
+        branch.group(1),
         (
-            "FrameLayout;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z",
-            "ScrollTouchCompat;->cancelOuterKeyEvent(Landroid/view/MotionEvent;)V",
+            "invoke-super {p0, p1}, Landroid/widget/FrameLayout;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z",
+            "invoke-static {p1}, Lcom/google/android/inputmethod/pinyin/ScrollTouchCompat;->cancelOuterKeyEvent(Landroid/view/MotionEvent;)V",
         ),
         "Child dispatch must finish before the outer key event is canceled",
     )
