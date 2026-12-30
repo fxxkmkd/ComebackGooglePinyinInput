@@ -194,7 +194,7 @@
     <string name="modern_settings_quick_bar_move_down">把 %1$s 下移</string>
     <string name="modern_settings_popup_on_keypress_title">按键时弹出显示字符</string>
     <string name="modern_settings_voice_space_title">长按空格语音输入</string>
-    <string name="modern_settings_voice_space_summary">中文拼音九键下，按住空格说普通话，松开输入，上滑取消。离线识别，最长 30 秒。开启后替代长按输入 0。</string>
+    <string name="modern_settings_voice_space_summary">中文拼音九键下，按住空格说普通话，文字实时显示，松开确认，上滑取消。离线识别，最长 30 秒。开启后替代长按输入 0。</string>
     <string name="modern_settings_voice_space_denied">请在系统的应用权限中允许使用麦克风，再开启语音输入。</string>
     <string name="modern_settings_voice_input_title">显示语音输入按钮</string>
     <string name="modern_settings_paired_punctuation_title">自动补全成对标点</string>

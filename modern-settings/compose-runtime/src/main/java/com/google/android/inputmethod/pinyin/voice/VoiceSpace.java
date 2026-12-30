@@ -30,6 +30,8 @@ import java.util.concurrent.Executors;
 public final class VoiceSpace {
     public interface Host {
         int voiceComposingLength();
+        int voiceInsertionPoint();
+        void setComposingText(CharSequence text, int cursorPosition);
         void commitText(CharSequence text, boolean flag, int cursorPosition);
     }
 
@@ -92,8 +94,26 @@ public final class VoiceSpace {
         }
     }
 
-    public static void selection(int oldStart, int oldEnd, int newStart, int newEnd) {
-        if (active != null && (oldStart != newStart || oldEnd != newEnd)) cancel();
+    public static void selection(int oldStart, int oldEnd, int newStart, int newEnd,
+                                 int composingStart, int composingEnd) {
+        Session current = active;
+        if (current == null) return;
+        if (!current.preview.isEmpty()) {
+            // The editor can coalesce or delay acknowledgements of our own updates.
+            if (newStart == newEnd && composingStart == current.anchor &&
+                    composingEnd == newEnd && current.expectedEnds.contains(newEnd)) {
+                int index = current.expectedEnds.lastIndexOf(newEnd);
+                current.expectedEnds.subList(0, index).clear();
+                return;
+            }
+            // Never clear a different selection or overwrite text after the
+            // editor stopped honoring the composing span.
+            if (composingStart != current.anchor || composingEnd != current.anchor + current.preview.length())
+                current.preview = "";
+            cancel();
+        } else if (oldStart != newStart || oldEnd != newEnd) {
+            cancel();
+        }
     }
 
     public static boolean touch(View view, MotionEvent event) {
@@ -150,7 +170,7 @@ public final class VoiceSpace {
         } else if (ime.getCurrentInputConnection() != null) {
             key.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             active = new Session(keyboard, ime.getCurrentInputConnection(),
-                    prefs.getBoolean("enable_sc_tc_conversion", false));
+                    ((Host) ime).voiceInsertionPoint(), prefs.getBoolean("enable_sc_tc_conversion", false));
             active.record();
         }
         return true;
@@ -171,27 +191,36 @@ public final class VoiceSpace {
 
     private static void cancel() {
         if (active == null) return;
-        active.released = true;
-        MAIN.removeCallbacks(active.timeout);
-        active.keyboard.getOverlay().remove(active.label);
+        Session old = active;
         active = null;
-        OfflineAsr.releaseLater();
+        old.released = true;
+        MAIN.removeCallbacks(old.timeout);
+        old.keyboard.getOverlay().remove(old.label);
+        old.stream.cancel();
+        InputMethodService ime = service.get();
+        if (!old.preview.isEmpty() && ime != null && ime.getCurrentInputConnection() == old.connection &&
+                ((Host) ime).voiceComposingLength() == old.preview.length()) {
+            ((Host) ime).commitText("", false, 1);
+        }
     }
 
     private static final class Session {
         final ViewGroup keyboard;
         final TextView label;
         final InputConnection connection;
-        final boolean traditional;
+        final int anchor;
+        final OfflineAsr.Stream stream;
+        final java.util.ArrayList<Integer> expectedEnds = new java.util.ArrayList<>();
+        String preview = "";
         volatile boolean released;
         final Runnable timeout = () -> {
             if (active == this) finish();
         };
 
-        Session(ViewGroup view, InputConnection input, boolean useTraditional) {
+        Session(ViewGroup view, InputConnection input, int insertionPoint, boolean useTraditional) {
             keyboard = view;
             connection = input;
-            traditional = useTraditional;
+            anchor = insertionPoint;
             Context context = keyboard.getContext();
             label = new TextView(context);
             int dp = Math.round(8 * context.getResources().getDisplayMetrics().density);
@@ -203,6 +232,7 @@ public final class VoiceSpace {
             label.setTextColor(0xffffffff);
             label.setPadding(2 * dp, dp, 2 * dp, dp);
             keyboard.getOverlay().add(label);
+            stream = new OfflineAsr.Stream(context.getApplicationContext(), useTraditional, this::update);
         }
 
         void status(String text) {
@@ -218,14 +248,13 @@ public final class VoiceSpace {
             status("正在打开麦克风…");
             MAIN.postDelayed(timeout, LIMIT * 1000L);
             MIC.execute(this::capture);
-            OfflineAsr.prepare(keyboard.getContext().getApplicationContext());
         }
 
         void finish() {
             if (released) return;
             released = true;
             MAIN.removeCallbacks(timeout);
-            status("正在离线识别…");
+            status("正在确认…");
         }
 
         void capture() {
@@ -233,7 +262,9 @@ public final class VoiceSpace {
                 MAIN.post(() -> fail("说话时间太短，请重试"));
                 return;
             }
-            short[] pcm = new short[RATE * LIMIT];
+            // 80 ms per block. Microphone reads stay at 20 ms for prompt release.
+            short[] pcm = new short[1280];
+            int offset = 0;
             int count = 0;
             AudioRecord mic = null;
             try {
@@ -248,13 +279,20 @@ public final class VoiceSpace {
                     if (mic.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING)
                         throw new IllegalStateException();
                     MAIN.post(() -> {
-                        if (active == this && !released) status("正在听 · 松开输入 · 上滑取消");
+                        if (active == this && !released) status("正在听 · 松开确认 · 上滑取消");
                     });
-                    while (!released && count < pcm.length) {
-                        int n = mic.read(pcm, count, Math.min(320, pcm.length - count));
+                    while (!released && count < RATE * LIMIT) {
+                        int n = mic.read(pcm, offset, Math.min(320, pcm.length - offset));
                         if (n <= 0) throw new IllegalStateException();
                         count += n;
+                        offset += n;
+                        if (offset == pcm.length) {
+                            stream.offer(pcm, offset);
+                            pcm = new short[1280];
+                            offset = 0;
+                        }
                     }
+                    if (offset != 0) stream.offer(pcm, offset);
                     mic.stop();
                 }
             } catch (RuntimeException error) {
@@ -268,7 +306,7 @@ public final class VoiceSpace {
                 if (active != this) return;
                 finish();
                 if (size < RATE / 5) fail("说话时间太短，请重试");
-                else OfflineAsr.recognize(pcm, size, traditional, this::submit);
+                else stream.complete();
             });
         }
 
@@ -278,16 +316,42 @@ public final class VoiceSpace {
             message(keyboard, reason);
         }
 
-        void submit(String text) {
+        void update(String text, boolean complete) {
             if (active != this) return;
             InputMethodService ime = service.get();
-            cancel();
             if (ime == null || !enabled(ime) || !ime.isInputViewShown() || !keyboard.isShown() ||
-                    connection != ime.getCurrentInputConnection() || !allowed(ime.getCurrentInputEditorInfo()) ||
-                    ((Host) ime).voiceComposingLength() > 0) return;
-            if (text == null) message(keyboard, "语音模型加载或识别失败，请检查剩余空间");
-            else if (text.isEmpty()) message(keyboard, "没有听清，请重试");
-            else ((Host) ime).commitText(text, false, 1);
+                    connection != ime.getCurrentInputConnection() || !allowed(ime.getCurrentInputEditorInfo())) {
+                cancel();
+                return;
+            }
+            Host host = (Host) ime;
+            if (host.voiceComposingLength() != preview.length() ||
+                    (anchor >= 0 && host.voiceInsertionPoint() != anchor + preview.length())) {
+                cancel();
+                return;
+            }
+            if (text == null) {
+                fail("语音模型加载或识别失败，请检查剩余空间");
+            } else if (complete) {
+                if (text.isEmpty()) {
+                    fail("没有听清，请重试");
+                    return;
+                }
+                // A single commit replaces the provisional text in the editor.
+                preview = "";
+                cancel();
+                host.commitText(text, false, 1);
+            } else if (!released && !text.isEmpty() && !preview.equals(text)) {
+                if (anchor < 0) {
+                    // Keep an existing selection intact until the user confirms.
+                    status(text.substring(text.offsetByCodePoints(0,
+                            Math.max(0, text.codePointCount(0, text.length()) - 20))));
+                    return;
+                }
+                preview = text;
+                expectedEnds.add(anchor + text.length());
+                host.setComposingText(text, 1);
+            }
         }
     }
 }

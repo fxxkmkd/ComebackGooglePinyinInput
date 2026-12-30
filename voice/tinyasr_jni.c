@@ -1,7 +1,7 @@
 // tinyASR handles are confined to OfflineAsr's single worker thread.
 #include <jni.h>
 #include <stdint.h>
-#include <stdlib.h>
+#include <time.h>
 #include <string.h>
 #include "tinyasr.h"
 
@@ -26,45 +26,47 @@ JNIEXPORT void JNICALL NATIVE(unload)(JNIEnv *env, jclass cls, jlong handle) {
     tinyasr_free((tinyasr_models *)(intptr_t)handle);
 }
 
-JNIEXPORT jbyteArray JNICALL NATIVE(decode)(JNIEnv *env, jclass cls, jlong handle,
-        jshortArray samples, jint count, jboolean traditional) {
-    if (!handle || !samples || count < 1 || count > 16000 * 30 ||
-            count > (*env)->GetArrayLength(env, samples)) return NULL;
+static double monotonic_seconds(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
+    return ts.tv_sec + ts.tv_nsec * 1e-9;
+}
+
+JNIEXPORT jlong JNICALL NATIVE(openStream)(JNIEnv *env, jclass cls, jlong handle, jboolean traditional) {
+    if (!handle) return 0;
     char error[512];
-    tinyasr_file *file = tinyasr_file_new((tinyasr_models *)(intptr_t)handle,
-            traditional ? "zh-Hant" : "zh-Hans", 4, error, sizeof error);
-    if (!file) return NULL;
-    jbyteArray result = NULL;
-    char *out = NULL;
-    jshort block[2048];
-    float pcm[2048];
-    for (int i = 0; i < count; i += 2048) {
-        int n = count - i > 2048 ? 2048 : count - i;
-        (*env)->GetShortArrayRegion(env, samples, i, n, block);
-        if ((*env)->ExceptionCheck(env)) goto done;
-        for (int j = 0; j < n; ++j) pcm[j] = block[j] / 32768.0f;
-        tinyasr_file_push(file, pcm, n);
-    }
-    // Final silence gives the VAD a tail even if the user releases mid-syllable.
-    memset(pcm, 0, sizeof pcm);
-    for (int i = 0; i < 3; i++) tinyasr_file_push(file, pcm, 2048);
-    tinyasr_file_finish(file);
-    size_t len = 0;
-    const char *piece;
-    while ((piece = tinyasr_file_next(file)) != NULL) {
-        size_t bytes = strlen(piece);
-        if (bytes > 1024 * 1024 - len - 1) goto done;
-        char *buf = realloc(out, len + bytes + 1);
-        if (!buf) goto done;
-        out = buf;
-        memcpy(out + len, piece, bytes);
-        len += bytes;
-        out[len++] = '\n';
-    }
-    result = (*env)->NewByteArray(env, (jsize)len);
-    if (result && len) (*env)->SetByteArrayRegion(env, result, 0, (jsize)len, (jbyte *)out);
-done:
-    free(out);
-    tinyasr_file_free(file);
-    return result;
+    tinyasr_session *stream = tinyasr_session_new((tinyasr_models *)(intptr_t)handle,
+            traditional ? "zh-Hant" : "zh-Hans", monotonic_seconds, 4, 0, error, sizeof error);
+    return (jlong)(intptr_t)stream;
+}
+
+// The engine owns the UTF-8 string until the next call on this stream.
+static jbyteArray events(JNIEnv *env, const char *json) {
+    if (!json) return NULL;
+    size_t length = strlen(json);
+    if (length > 1024 * 1024) return NULL;
+    jbyteArray bytes = (*env)->NewByteArray(env, (jsize)length);
+    if (bytes) (*env)->SetByteArrayRegion(env, bytes, 0, (jsize)length, (const jbyte *)json);
+    return bytes;
+}
+
+JNIEXPORT jbyteArray JNICALL NATIVE(push)(JNIEnv *env, jclass cls, jlong handle,
+        jshortArray samples, jint count) {
+    if (!handle || !samples || count < 1 || count > 2560 ||
+            count > (*env)->GetArrayLength(env, samples)) return NULL;
+    jshort block[2560];
+    float pcm[2560];
+    (*env)->GetShortArrayRegion(env, samples, 0, count, block);
+    if ((*env)->ExceptionCheck(env)) return NULL;
+    for (int i = 0; i < count; ++i) pcm[i] = block[i] / 32768.0f;
+    return events(env, tinyasr_session_push((tinyasr_session *)(intptr_t)handle, pcm, count));
+}
+
+JNIEXPORT jbyteArray JNICALL NATIVE(finish)(JNIEnv *env, jclass cls, jlong handle) {
+    if (!handle) return NULL;
+    return events(env, tinyasr_session_finish((tinyasr_session *)(intptr_t)handle));
+}
+
+JNIEXPORT void JNICALL NATIVE(closeStream)(JNIEnv *env, jclass cls, jlong handle) {
+    if (handle) tinyasr_session_free((tinyasr_session *)(intptr_t)handle);
 }

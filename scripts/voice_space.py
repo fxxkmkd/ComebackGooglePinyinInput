@@ -89,10 +89,27 @@ def install(decoded: Path, assets: Path, label: str | None):
         hook(pinyin, "public " + method, f"    invoke-static {{p0}}, {VOICE};->{action}({IME})V")
 
     hook(service, "public onUpdateSelection(IIIIII)V",
-         f"    invoke-static {{p1, p2, p3, p4}}, {VOICE};->selection(IIII)V")
+         f"    invoke-static/range {{p1 .. p6}}, {VOICE};->selection(IIIIII)V")
     replace_once(service, "# interfaces", f"# interfaces\n.implements {VOICE}$Host;")
     with service.open("a", encoding="utf-8") as out:
         out.write(f"""
+.method public final voiceInsertionPoint()I
+    .locals 2
+    iget-object v0, p0, {CORE}/GoogleInputMethodService;->a:Lajx;
+    if-eqz v0, :unknown
+    iget-object v0, v0, Lajx;->a:{CORE}/SelectionChangeTracker;
+    if-eqz v0, :unknown
+    invoke-virtual {{v0}}, {CORE}/SelectionChangeTracker;->b()I
+    move-result v1
+    if-nez v1, :unknown
+    invoke-virtual {{v0}}, {CORE}/SelectionChangeTracker;->a()I
+    move-result v0
+    return v0
+    :unknown
+    const/4 v0, -0x1
+    return v0
+.end method
+
 .method public final voiceComposingLength()I
     .locals 1
     iget-object v0, p0, {CORE}/GoogleInputMethodService;->a:Lajx;

@@ -23,17 +23,22 @@ final class OfflineAsr {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static long model;
+    private static int openStreams;
     private static final Runnable RELEASE = () -> WORKER.execute(() -> {
+        if (openStreams != 0) return;
         if (model != 0) unload(model);
         model = 0;
     });
 
     private static native long load(String asr, String vad);
-    private static native byte[] decode(long model, short[] audio, int size, boolean traditional);
+    private static native long openStream(long model, boolean traditional);
+    private static native byte[] push(long stream, short[] samples, int count);
+    private static native byte[] finish(long stream);
+    private static native void closeStream(long stream);
     private static native void unload(long model);
 
     interface Callback {
-        void result(String text);
+        void result(String text, boolean complete);
     }
 
     // Start preparing weights during recording, without delaying microphone startup.
@@ -59,40 +64,124 @@ final class OfflineAsr {
         MAIN.postDelayed(RELEASE, 45000);
     }
 
-    static void recognize(short[] audio, int count, boolean traditional, Callback callback) {
-        WORKER.execute(() -> {
-            String text = null;
-            try {
-                byte[] json = model == 0 ? null : decode(model, audio, count, traditional);
-                if (json != null) text = assemble(new String(json, StandardCharsets.UTF_8));
-            } catch (JSONException | RuntimeException | LinkageError ignored) {
-                // Never log input, speech or transcripts.
-            } finally {
-                java.util.Arrays.fill(audio, (short) 0);
-            }
-            String answer = text;
-            MAIN.post(() -> callback.result(answer));
-        });
-        releaseLater();
+    /** Enqueue blocks from the mic thread. Only WORKER accesses native state. */
+    static final class Stream {
+        private final Callback callback;
+        private final Transcript transcript = new Transcript();
+        private long handle;
+        private volatile boolean cancelled;
+        private String last = "";
+
+        Stream(Context context, boolean traditional, Callback callback) {
+            this.callback = callback;
+            prepare(context);
+            WORKER.execute(() -> {
+                if (cancelled) return;
+                try {
+                    if (model != 0) handle = openStream(model, traditional);
+                    if (handle != 0) openStreams++;
+                    else fail();
+                } catch (RuntimeException | LinkageError e) {
+                    fail();
+                }
+            });
+        }
+
+        // Ownership of this block transfers to the worker until it is cleared.
+        void offer(short[] samples, int count) {
+            WORKER.execute(() -> {
+                try {
+                    if (cancelled || handle == 0) return;
+                    String next = transcript.accept(push(handle, samples, count), false);
+                    if (!next.equals(last)) {
+                        last = next;
+                        MAIN.post(() -> {
+                            if (!cancelled) callback.result(next, false);
+                        });
+                    }
+                } catch (JSONException | IOException | RuntimeException | LinkageError e) {
+                    fail();
+                } finally {
+                    java.util.Arrays.fill(samples, (short) 0);
+                }
+            });
+        }
+
+        void complete() {
+            WORKER.execute(() -> {
+                if (cancelled || handle == 0) return;
+                try {
+                    String answer = transcript.accept(finish(handle), true);
+                    MAIN.post(() -> {
+                        if (!cancelled) callback.result(answer, true);
+                    });
+                } catch (JSONException | IOException | RuntimeException | LinkageError e) {
+                    fail();
+                } finally {
+                    close();
+                }
+            });
+        }
+
+        private void fail() {
+            close();
+            MAIN.post(() -> {
+                if (!cancelled) callback.result(null, true);
+            });
+        }
+
+        private void close() {
+            if (handle == 0) return;
+            closeStream(handle);
+            handle = 0;
+            openStreams--;
+        }
+
+        void cancel() {
+            cancelled = true;
+            WORKER.execute(this::close);
+            releaseLater();
+        }
     }
 
-    static String assemble(String json) throws JSONException {
-        StringBuilder text = new StringBuilder();
-        for (String line : json.split("\n")) {
-            if (line.isEmpty()) continue;
-            JSONArray words = new JSONArray(line);
-            for (int i = 0; i < words.length(); i++) {
-                JSONObject word = words.getJSONObject(i);
-                String token = word.getString("text");
-                int n = text.length();
-                if (n > 0 && !token.isEmpty() && !word.optBoolean("join")
-                        && latinOrDigit(text.charAt(n - 1)) && latinOrDigit(token.charAt(0))) {
-                    text.append(' ');
+    // Keep committed phrases internal until release, so swiping up can still
+    // retract the entire utterance, including words before a long pause.
+    static final class Transcript {
+        private final StringBuilder stable = new StringBuilder();
+        private String partial = "";
+
+        String accept(byte[] json, boolean complete) throws JSONException, IOException {
+            if (json == null) throw new IOException("Invalid streaming response");
+            JSONArray events = new JSONArray(new String(json, StandardCharsets.UTF_8));
+            for (int i = 0; i < events.length(); ++i) {
+                JSONObject event = events.getJSONObject(i);
+                String type = event.getString("type");
+                if ("commit".equals(type) || "replace".equals(type)) {
+                    if ("replace".equals(type)) stable.setLength(0);
+                    append(stable, event.getJSONArray("words"));
+                    partial = "";
+                } else if ("partial".equals(type)) {
+                    StringBuilder pending = new StringBuilder(stable);
+                    append(pending, event.getJSONArray("open"));
+                    append(pending, event.getJSONArray("tail"));
+                    partial = pending.substring(stable.length());
                 }
-                text.append(token);
             }
+            return complete ? stable.toString().trim() : (stable.toString() + partial).trim();
         }
-        return text.toString().trim();
+    }
+
+    private static void append(StringBuilder text, JSONArray words) throws JSONException {
+        for (int i = 0; i < words.length(); i++) {
+            JSONObject word = words.getJSONObject(i);
+            String token = word.getString("text");
+            int n = text.length();
+            if (n > 0 && !token.isEmpty() && !word.optBoolean("join")
+                    && latinOrDigit(text.charAt(n - 1)) && latinOrDigit(token.charAt(0))) {
+                text.append(' ');
+            }
+            text.append(token);
+        }
     }
 
     private static boolean latinOrDigit(char c) {

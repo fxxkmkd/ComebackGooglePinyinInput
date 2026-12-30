@@ -197,7 +197,7 @@
     <string name="modern_settings_quick_bar_move_down">Move %1$s down</string>
     <string name="modern_settings_popup_on_keypress_title">Popup on keypress</string>
     <string name="modern_settings_voice_space_title">Hold space for voice input</string>
-    <string name="modern_settings_voice_space_summary">On the Chinese Pinyin 9-key keyboard, hold space to speak Mandarin, release to insert, or swipe up to cancel. Offline, up to 30 seconds. Replaces long-press 0.</string>
+    <string name="modern_settings_voice_space_summary">On the Chinese Pinyin 9-key keyboard, hold space to see live Mandarin transcription, release to confirm, or swipe up to cancel. Offline, up to 30 seconds. Replaces long-press 0.</string>
     <string name="modern_settings_voice_space_denied">Allow microphone access in app permissions to enable voice input.</string>
     <string name="modern_settings_voice_input_title">Show voice input button</string>
     <string name="modern_settings_paired_punctuation_title">Auto-close paired symbols</string>

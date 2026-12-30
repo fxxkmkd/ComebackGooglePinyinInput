@@ -1,6 +1,8 @@
 # 中文九键离线语音试用版
 
-在「键盘 → 按键与切换」中启用「长按空格语音输入」并允许录音。中文拼音九键的空格上标由 0 改为麦克风。短按保留空格或选词功能。按住直到出现「正在听」后说普通话，松手识别，上滑 64 dp 取消，最长 30 秒。未选字的拼音组合需要先完成。密码和数字输入框保留原键行为。
+在「键盘 → 按键与切换」中启用「长按空格语音输入」并允许录音。中文拼音九键的空格上标由 0 改为麦克风。短按保留空格或选词功能。按住直到出现「正在听」后说普通话，输入框实时显示识别结果，松手确认，上滑 64 dp 取消，最长 30 秒。未选字的拼音组合需要先完成。密码和数字输入框保留原键行为。
+
+实时转写使用 tinyasr_session 接口，每 80 ms 送入一块 PCM。合并已确定的语句和可修订的部分结果后，调用输入法的 setComposingText 更新同一段临时文字。松手时只提交一次。选中原文或无法获取插入位置时，在键盘上预览，避免提前覆盖选区。实时上屏需要编辑器支持 Android 组合文字。
 
 只在传入 `--voice-assets` 时为旧版键盘打补丁、声明录音权限和打包模型。常规构建不启用此功能。语音由 AudioRecord 以 16 kHz 单声道 PCM16 采集，后台解码，跟随 enable_sc_tc_conversion 选择 zh-Hans 或 zh-Hant。音频不落盘，不调用网络。模型首次提取到内部 noBackupFilesDir，需要约 52 MB 可用空间。识别结果仅在原输入连接仍有效时提交。
 
@@ -23,7 +25,7 @@ Copy-Item "$src/LICENSE" "$assets/LICENSE-Apache-2.0.txt"
 使用 scripts/build_modern_settings_host.py 的完整构建流程，附加以下参数，使用独立签名及独立的 work 目录。
 
 ```text
---voice-assets <VOICE_ASSETS> --application-id com.fxxkmkd.comebackgooglepinyininput.voicetest --version-name 2.1.47-voice.2 --version-code 4520467 --launcher-label "Google 拼音九键·语音试用" --ime-label "Google 拼音九键·语音试用"
+--voice-assets <VOICE_ASSETS> --application-id com.fxxkmkd.comebackgooglepinyininput.voicetest --version-name 2.1.47-voice.3 --version-code 4520468 --launcher-label "Google 拼音九键·语音试用" --ime-label "Google 拼音九键·语音试用"
 ```
 
 实机回归时检查关闭开关、拒绝权限、中文九键长按和短按、笔画与英文键盘、静音、上滑取消、简繁切换和录音中隐藏输入法。打开飞行模式可单独验证语音离线工作。
