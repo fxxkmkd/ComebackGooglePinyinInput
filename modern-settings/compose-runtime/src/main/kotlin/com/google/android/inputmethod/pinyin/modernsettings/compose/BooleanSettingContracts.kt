@@ -71,6 +71,10 @@ object BooleanSettingContracts {
         key = "enable_popup_on_keypress",
         defaultValue = true,
     )
+    val voiceSpace = BooleanSettingContract(
+        key = "enable_t9_space_voice",
+        defaultValue = false,
+    )
     val voiceInput = BooleanSettingContract(
         key = "enable_voice_input",
         defaultValue = true,
@@ -181,6 +185,7 @@ object BooleanSettingContracts {
     )
     val capabilityGatedKeyboardBatch = listOf(
         popupOnKeypress,
+        voiceSpace,
         voiceInput,
     )
     val headerShortcutBatch = listOf(

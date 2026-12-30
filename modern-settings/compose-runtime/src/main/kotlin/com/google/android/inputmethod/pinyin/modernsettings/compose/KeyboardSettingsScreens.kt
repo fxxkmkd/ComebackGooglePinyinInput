@@ -1,6 +1,11 @@
 package com.google.android.inputmethod.pinyin.modernsettings.compose
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -191,6 +196,37 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.keyboardKeysSettings
                 checked = snapshot.popupOnKeypress.value,
                 onCheckedChange = {
                     actions.onBooleanChange(BooleanSettingContracts.popupOnKeypress, it)
+                },
+            )
+        }
+    }
+    if (snapshot.voiceSpaceAvailable) {
+        item {
+            val context = LocalContext.current
+            val permission = Manifest.permission.RECORD_AUDIO
+            val request = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { granted ->
+                actions.onBooleanChange(BooleanSettingContracts.voiceSpace, granted)
+                if (!granted) {
+                    Toast.makeText(
+                        context,
+                        R.string.modern_settings_voice_space_denied,
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+            SettingsSwitchRow(
+                title = stringResource(R.string.modern_settings_voice_space_title),
+                supporting = stringResource(R.string.modern_settings_voice_space_summary),
+                checked = snapshot.voiceSpace.value &&
+                    context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED,
+                onCheckedChange = { enable ->
+                    if (enable && context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                        request.launch(permission)
+                    } else {
+                        actions.onBooleanChange(BooleanSettingContracts.voiceSpace, enable)
+                    }
                 },
             )
         }

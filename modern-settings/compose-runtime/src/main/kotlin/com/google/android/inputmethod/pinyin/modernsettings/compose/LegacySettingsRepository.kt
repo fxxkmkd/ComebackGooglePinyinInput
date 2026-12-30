@@ -116,6 +116,8 @@ class LegacySettingsRepository(context: Context) {
             autoCapitalization = readBoolean(BooleanSettingContracts.autoCapitalization),
             blockOffensiveWords = readBoolean(BooleanSettingContracts.blockOffensiveWords),
             popupOnKeypress = readBoolean(BooleanSettingContracts.popupOnKeypress),
+            voiceSpace = readBoolean(BooleanSettingContracts.voiceSpace),
+            voiceSpaceAvailable = applicationContext.assets.list("tinyasr")?.contains("zh.tzf.gz") == true,
             voiceInput = readBoolean(BooleanSettingContracts.voiceInput),
             pairedPunctuation = readBoolean(BooleanSettingContracts.pairedPunctuation),
             inlineAutofill = readBoolean(
@@ -702,6 +704,8 @@ data class SettingsSnapshot(
     val autoCapitalization: BooleanSettingState,
     val blockOffensiveWords: BooleanSettingState,
     val popupOnKeypress: BooleanSettingState,
+    val voiceSpace: BooleanSettingState,
+    val voiceSpaceAvailable: Boolean,
     val voiceInput: BooleanSettingState,
     val pairedPunctuation: BooleanSettingState,
     val showSimplifiedTraditionalHeaderToggle: BooleanSettingState,

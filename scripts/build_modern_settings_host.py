@@ -72,6 +72,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     parser = argparse.ArgumentParser()
+    parser.add_argument("--voice-assets", type=Path, help="include offline Mandarin T9 voice input")
     parser.add_argument("--original", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -210,6 +211,9 @@ def main() -> int:
             *(["--research"] if args.research else []),
         ]
     )
+    if args.voice_assets:
+        import voice_space
+        voice_space.install(decoded, args.voice_assets.resolve(), args.launcher_label)
     # Build once before AGP-specific normalization to obtain the patched legacy
     # DEX with the normal apktool source contract.
     #

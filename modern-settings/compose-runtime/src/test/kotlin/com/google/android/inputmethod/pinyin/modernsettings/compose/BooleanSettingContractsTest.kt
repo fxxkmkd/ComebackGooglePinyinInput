@@ -53,11 +53,12 @@ class BooleanSettingContractsTest {
     @Test
     fun capabilityGatedKeyboardBatchPreservesExactKeysAndDefaults() {
         assertEquals(
-            listOf("enable_popup_on_keypress", "enable_voice_input"),
+            listOf("enable_popup_on_keypress", "enable_t9_space_voice", "enable_voice_input"),
             BooleanSettingContracts.capabilityGatedKeyboardBatch.map { it.key },
         )
-        assertTrue(
-            BooleanSettingContracts.capabilityGatedKeyboardBatch.all { it.defaultValue }
+        assertEquals(
+            listOf(true, false, true),
+            BooleanSettingContracts.capabilityGatedKeyboardBatch.map { it.defaultValue },
         )
     }
 
